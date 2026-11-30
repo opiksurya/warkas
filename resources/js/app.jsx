@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import {
     ShoppingCart, Package, Barcode, Layers, Clock, TrendingUp,
     Truck, Store, CheckCircle2, AlertCircle, Sun, Moon, ClipboardCheck,
-    LogOut, Users
+    LogOut, Users, Download
 } from 'lucide-react';
 import { apiFetch } from './utils/format';
+import { subscribeInstallState, requestInstall } from './pwa';
 import PosCashierTab from './components/PosCashierTab';
 import InventoryStockTab from './components/InventoryStockTab';
 import StockOpnameTab from './components/StockOpnameTab';
@@ -35,6 +36,9 @@ function WarkasPosApp() {
         settings: {},
     });
     const [toast, setToast] = useState(null);
+    const [appInstalled, setAppInstalled] = useState(false);
+
+    useEffect(() => subscribeInstallState(({ installed }) => setAppInstalled(installed)), []);
 
     useEffect(() => {
         localStorage.setItem('warkas_theme', theme);
@@ -181,6 +185,17 @@ function WarkasPosApp() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                    {!appInstalled && (
+                        <button
+                            type="button"
+                            onClick={requestInstall}
+                            title="Install Warkas di HP / komputer ini"
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap transition cursor-pointer"
+                        >
+                            <Download className="w-4 h-4" />
+                            <span className="hidden sm:inline">Install</span>
+                        </button>
+                    )}
                     {isOwner && (
                         <a
                             href="/tim"

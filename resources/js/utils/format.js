@@ -22,15 +22,24 @@ export function calculateSellingPrice(costPrice, markupType, markupValue, autoRo
 
 export async function apiFetch(url, options = {}) {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-    const res = await fetch(url, {
-        ...options,
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': csrfToken,
-            ...(options.headers || {}),
-        },
-    });
+    let res;
+    try {
+        res = await fetch(url, {
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                ...(options.headers || {}),
+            },
+        });
+    } catch {
+        throw new Error(
+            navigator.onLine === false
+                ? 'Tidak ada koneksi internet. Periksa Wi-Fi / data seluler lalu coba lagi.'
+                : 'Gagal terhubung ke server Warkas. Coba lagi sebentar lagi.'
+        );
+    }
     if (res.status === 401 || res.status === 419) {
         // Sesi habis atau akun dinonaktifkan: kembali ke halaman login.
         window.location.href = '/login';

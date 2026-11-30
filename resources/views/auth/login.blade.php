@@ -5,7 +5,7 @@
 @section('content')
     <div class="max-w-sm mx-auto mt-10">
         <div class="flex items-center gap-3 mb-6">
-            <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold">W</div>
+            <img src="/icons/icon-192.png" alt="" class="w-11 h-11 rounded-xl">
             <div>
                 <h1 class="font-extrabold text-lg text-white">Masuk ke Warkas</h1>
                 <p class="text-xs text-slate-400">Kasir, stok & laporan toko Anda</p>
@@ -30,6 +30,11 @@
             </label>
             <button class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">Masuk</button>
         </form>
+
+        <button type="button" data-pwa-install hidden
+                class="mt-3 w-full py-2.5 rounded-xl border border-emerald-600 text-emerald-300 hover:bg-emerald-950 text-sm font-bold cursor-pointer">
+            📲 Install Aplikasi Warkas
+        </button>
 
         <p class="text-center text-[11px] text-slate-500 mt-4">Belum punya akun? Hubungi admin Warkas untuk didaftarkan.</p>
     </div>
