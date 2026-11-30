@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +31,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'is_active' => true,
         ];
     }
 
@@ -41,5 +43,20 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->state(fn () => ['store_id' => null, 'role' => User::ROLE_SUPER_ADMIN]);
+    }
+
+    public function owner(Store $store): static
+    {
+        return $this->state(fn () => ['store_id' => $store->id, 'role' => User::ROLE_OWNER]);
+    }
+
+    public function cashier(Store $store): static
+    {
+        return $this->state(fn () => ['store_id' => $store->id, 'role' => User::ROLE_CASHIER]);
     }
 }

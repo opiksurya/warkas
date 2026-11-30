@@ -16,22 +16,52 @@ use App\Models\Supplier;
 use App\Services\ProductLookupService;
 use App\Services\ProfitLossReportService;
 use App\Services\WhatsAppReceiptService;
+use App\Support\Tenancy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 class PosApiController extends Controller
 {
+    /** Pengaturan toko yang boleh diubah dari aplikasi. */
+    private const SETTING_KEYS = [
+        'store_name',
+        'store_address',
+        'store_phone',
+        'receipt_footer',
+        'wa_gateway_url',
+        'wa_gateway_token',
+    ];
+
     /**
      * Ambil semua data awal untuk aplikasi React POS (Initial Bootstrap Data)
      */
-    public function bootstrap(ProfitLossReportService $reportService): JsonResponse
+    public function bootstrap(Request $request, ProfitLossReportService $reportService): JsonResponse
     {
         $startOfMonth = now()->startOfMonth()->toDateString();
         $today = now()->toDateString();
+        $user = $request->user();
+        $isOwner = $user->isOwner();
+
+        $settings = StoreSetting::pluck('value', 'key');
+        if (! $isOwner) {
+            // Token WhatsApp Gateway hanya untuk pemilik toko.
+            $settings->forget('wa_gateway_token');
+        }
 
         return response()->json([
+            'me' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'role_label' => $user->roleLabel(),
+            ],
+            'store' => [
+                'name' => $user->store->name,
+            ],
             'products' => Product::with(['category', 'supplier'])->orderBy('name')->get(),
             'categories' => Category::orderBy('name')->get(),
             'suppliers' => Supplier::withCount('products')->orderBy('name')->get(),
@@ -43,10 +73,10 @@ class PosApiController extends Controller
                 ->where('remaining_debt', '>', 0)
                 ->orderBy('due_date')
                 ->get(),
-            'purchases' => Purchase::with(['supplier', 'items.product'])->latest()->limit(30)->get(),
-            'stock_opnames' => StockOpname::with('items')->latest()->limit(30)->get(),
-            'profit_loss' => $reportService->generate($startOfMonth, $today),
-            'settings' => StoreSetting::pluck('value', 'key'),
+            'purchases' => $isOwner ? Purchase::with(['supplier', 'items.product'])->latest()->limit(30)->get() : [],
+            'stock_opnames' => $isOwner ? StockOpname::with('items')->latest()->limit(30)->get() : [],
+            'profit_loss' => $isOwner ? $reportService->generate($startOfMonth, $today) : null,
+            'settings' => $settings,
         ]);
     }
 
@@ -166,13 +196,14 @@ class PosApiController extends Controller
                 ]);
             }
 
-            // Sinkronkan juga ke tabel referensi IndonesiaProductCatalog
-            IndonesiaProductCatalog::updateOrCreate(
+            // Barcode baru ikut ditambahkan ke katalog bersama. Data katalog yang sudah ada
+            // tidak ditimpa, dan harga beli toko tidak disalin, karena katalog ini
+            // dipakai semua toko.
+            IndonesiaProductCatalog::firstOrCreate(
                 ['barcode' => $product->barcode],
                 [
                     'name' => $product->name,
                     'unit' => $product->base_unit,
-                    'reference_price' => $product->cost_price,
                 ]
             );
 
@@ -315,13 +346,13 @@ class PosApiController extends Controller
     {
         $data = $request->validate([
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => ['required', $this->existsInStore('products')],
             'items.*.qty' => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'required|numeric|min:0',
             'discount_amount' => 'nullable|numeric|min:0',
             'payment_method' => 'required|in:cash,qris,transfer,debt',
             'paid_amount' => 'required|numeric|min:0',
-            'customer_id' => 'nullable|exists:customers,id',
+            'customer_id' => ['nullable', $this->existsInStore('customers')],
             'new_customer_name' => 'nullable|string|max:120',
             'customer_whatsapp' => 'nullable|string|max:30',
             'due_date' => 'nullable|date',
@@ -329,7 +360,9 @@ class PosApiController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $result = DB::transaction(function () use ($data, $waService) {
+        $cashierName = $request->user()->name;
+
+        $result = DB::transaction(function () use ($data, $waService, $cashierName) {
             $customer = null;
             if (!empty($data['customer_id'])) {
                 $customer = Customer::lockForUpdate()->find($data['customer_id']);
@@ -389,7 +422,7 @@ class PosApiController extends Controller
                 default => 'unpaid',
             };
 
-            $waNumber = $data['customer_whatsapp'] ?: ($customer?->whatsapp ?? '');
+            $waNumber = ($data['customer_whatsapp'] ?? '') ?: ($customer?->whatsapp ?? '');
             if ($customer && $waNumber && empty($customer->whatsapp)) {
                 $customer->update(['whatsapp' => $waNumber]);
             }
@@ -400,7 +433,7 @@ class PosApiController extends Controller
             $sale = Sale::create([
                 'invoice_number' => $invoiceNo,
                 'receipt_token' => Str::random(32),
-                'cashier_name' => 'Kasir Utama',
+                'cashier_name' => $cashierName,
                 'customer_id' => $customer?->id,
                 'customer_name' => $customer?->name,
                 'customer_whatsapp' => $waNumber,
@@ -595,9 +628,28 @@ class PosApiController extends Controller
 
     public function saveSettings(Request $request): JsonResponse
     {
-        $settings = $request->input('settings', []);
-        foreach ($settings as $key => $val) {
-            StoreSetting::setVal($key, $val);
+        $data = $request->validate([
+            'settings' => 'required|array',
+            'settings.store_name' => 'nullable|string|max:120',
+            'settings.store_address' => 'nullable|string|max:500',
+            'settings.store_phone' => 'nullable|string|max:30',
+            'settings.receipt_footer' => 'nullable|string|max:500',
+            'settings.wa_gateway_token' => 'nullable|string|max:255',
+            'settings.wa_gateway_url' => ['nullable', 'url:https', 'max:255', function ($attr, $value, $fail) {
+                // Server mengirim token ke URL ini: tolak alamat lokal/IP supaya tidak bisa
+                // dipakai untuk menembak layanan internal di server.
+                $host = strtolower((string) parse_url((string) $value, PHP_URL_HOST));
+                if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local')
+                    || filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) {
+                    $fail('URL WhatsApp Gateway harus berupa domain https publik.');
+                }
+            }],
+        ]);
+
+        foreach (self::SETTING_KEYS as $key) {
+            if (array_key_exists($key, $data['settings'])) {
+                StoreSetting::setVal($key, $data['settings'][$key]);
+            }
         }
 
         return response()->json([
@@ -617,7 +669,7 @@ class PosApiController extends Controller
             'auditor_name' => 'nullable|string|max:120',
             'notes' => 'nullable|string|max:1000',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => ['required', $this->existsInStore('products')],
             'items.*.physical_stock' => 'required|numeric|min:0',
             'items.*.reason' => 'nullable|string|max:255',
         ]);
@@ -683,7 +735,7 @@ class PosApiController extends Controller
             $opname = StockOpname::create([
                 'reference_number' => $refNumber,
                 'opname_date' => now()->toDateString(),
-                'auditor_name' => $data['auditor_name'] ?: 'Admin Gudang',
+                'auditor_name' => ($data['auditor_name'] ?? '') ?: 'Admin Gudang',
                 'total_items_checked' => $totalChecked,
                 'total_matched' => $totalMatched,
                 'total_surplus_qty' => $totalSurplusQty,
@@ -708,14 +760,25 @@ class PosApiController extends Controller
     /**
      * Halaman Struk Digital Publik (Yang dikirimkan link-nya ke WhatsApp Pelanggan)
      */
-    public function publicReceipt(string $token)
+    public function publicReceipt(string $token, Tenancy $tenancy)
     {
-        $sale = Sale::with(['items', 'customer', 'payments'])
+        // Pengunjung tidak login, jadi toko ditentukan dari struknya sendiri.
+        $sale = Sale::withoutGlobalScope('store')
             ->where('receipt_token', $token)
             ->firstOrFail();
 
-        $settings = StoreSetting::pluck('value', 'key');
+        return $tenancy->run($sale->store_id, function () use ($sale) {
+            $sale->load(['items', 'customer', 'payments']);
+            $settings = StoreSetting::pluck('value', 'key');
+            $settings->forget('wa_gateway_token');
 
-        return view('receipt', compact('sale', 'settings'));
+            return view('receipt', compact('sale', 'settings'))->render();
+        });
+    }
+
+    /** Aturan "exists" yang hanya menerima data milik toko user sendiri. */
+    private function existsInStore(string $table): Exists
+    {
+        return Rule::exists($table, 'id')->where('store_id', app(Tenancy::class)->id());
     }
 }

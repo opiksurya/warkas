@@ -14,6 +14,7 @@ export default function InventoryStockTab({
     onGoToBulkEdit,
     onGoToStockOpname,
     notify,
+    canManage = true, // false untuk kasir: hanya lihat stok, tanpa ubah harga / hapus
 }) {
     const [search, setSearch] = useState('');
     const [filterCategory, setFilterCategory] = useState('ALL');
@@ -131,6 +132,7 @@ export default function InventoryStockTab({
                         Pantau sisa stok real-time, nilai aset modal (HPP), dan restock cepat
                     </p>
                 </div>
+                {canManage && (
                 <div className="grid grid-cols-3 sm:flex items-center gap-2">
                     <button
                         type="button"
@@ -154,6 +156,7 @@ export default function InventoryStockTab({
                         <Layers className="w-4 h-4 text-amber-400" /> Edit Masal
                     </button>
                 </div>
+                )}
             </div>
 
             {/* 4 Kartu Ringkasan Aset & Stok (2x2 Grid di HP) */}
@@ -306,6 +309,7 @@ export default function InventoryStockTab({
                                     <span className="text-[11px] text-slate-400">
                                         Laba/unit: <strong className="text-emerald-400">+{formatRp(unitProfit)}</strong>
                                     </span>
+                                    {canManage && (
                                     <div className="flex items-center gap-2">
                                         <button
                                             type="button"
@@ -322,6 +326,7 @@ export default function InventoryStockTab({
                                             <Trash2 className="w-4 h-4" />
                                         </button>
                                     </div>
+                                    )}
                                 </div>
                             </div>
                         );
@@ -418,6 +423,7 @@ export default function InventoryStockTab({
                                         <td className="p-3.5 font-bold text-white">{formatRp(assetValue)}</td>
 
                                         <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
+                                            {canManage && (<>
                                             <button
                                                 type="button"
                                                 onClick={() => openQuickRestock(p)}
@@ -433,6 +439,7 @@ export default function InventoryStockTab({
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
                                             </button>
+                                            </>)}
                                         </td>
                                     </tr>
                                 );

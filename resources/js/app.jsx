@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
     ShoppingCart, Package, Barcode, Layers, Clock, TrendingUp,
-    Truck, Store, CheckCircle2, AlertCircle, Sun, Moon, ClipboardCheck
+    Truck, Store, CheckCircle2, AlertCircle, Sun, Moon, ClipboardCheck,
+    LogOut, Users
 } from 'lucide-react';
 import { apiFetch } from './utils/format';
 import PosCashierTab from './components/PosCashierTab';
@@ -19,6 +20,8 @@ function WarkasPosApp() {
     const [theme, setTheme] = useState(() => localStorage.getItem('warkas_theme') || 'dark');
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState({
+        me: null,
+        store: null,
         products: [],
         categories: [],
         suppliers: [],
@@ -69,7 +72,11 @@ function WarkasPosApp() {
         (p) => Number(p.stock) <= Number(p.min_stock_alert || 5)
     ).length;
 
-    const navItems = [
+    const isOwner = data.me?.role === 'owner';
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    // ownerOnly: disembunyikan dari kasir (server juga menolak aksesnya).
+    const allNavItems = [
         { id: 'pos', label: 'Kasir (POS)', shortLabel: 'Kasir', icon: ShoppingCart },
         {
             id: 'inventory',
@@ -83,6 +90,7 @@ function WarkasPosApp() {
             label: 'Stok Opname',
             shortLabel: 'Opname',
             icon: ClipboardCheck,
+            ownerOnly: true,
         },
         {
             id: 'scan_stock',
@@ -90,8 +98,9 @@ function WarkasPosApp() {
             shortLabel: 'Scan+',
             icon: Barcode,
             isHighlight: true,
+            ownerOnly: true,
         },
-        { id: 'bulk_edit', label: 'Edit Masal Produk', shortLabel: 'Massal', icon: Layers },
+        { id: 'bulk_edit', label: 'Edit Masal Produk', shortLabel: 'Massal', icon: Layers, ownerOnly: true },
         {
             id: 'receivables',
             label: 'Piutang & Bon WA',
@@ -99,9 +108,16 @@ function WarkasPosApp() {
             icon: Clock,
             badge: data.receivable_sales?.length || 0,
         },
-        { id: 'profit_loss', label: 'Laporan Laba Rugi', shortLabel: 'Laba/Rugi', icon: TrendingUp },
-        { id: 'suppliers', label: 'Supplier & Pengaturan', shortLabel: 'Supplier', icon: Truck },
+        { id: 'profit_loss', label: 'Laporan Laba Rugi', shortLabel: 'Laba/Rugi', icon: TrendingUp, ownerOnly: true },
+        { id: 'suppliers', label: 'Supplier & Pengaturan', shortLabel: 'Supplier', icon: Truck, ownerOnly: true },
     ];
+    const navItems = allNavItems.filter((item) => isOwner || !item.ownerOnly);
+
+    useEffect(() => {
+        if (!navItems.some((item) => item.id === activeTab)) {
+            setActiveTab('pos');
+        }
+    }, [navItems, activeTab]);
 
     const activeNavObj = navItems.find((n) => n.id === activeTab) || navItems[0];
 
@@ -122,15 +138,14 @@ function WarkasPosApp() {
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
                                 <h1 className="font-extrabold text-sm md:text-base tracking-tight text-white truncate">
-                                    {data.settings?.store_name || 'WARKAS POS'}
+                                    {data.settings?.store_name || data.store?.name || 'WARKAS POS'}
                                 </h1>
                                 <span className="md:hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                                     {activeNavObj.shortLabel}
                                 </span>
                             </div>
                             <p className="text-[11px] text-slate-400 truncate">
-                                <span className="hidden sm:inline">Laravel + React POS • </span>
-                                50.600 Produk Indonesia • Piutang & WA Bon
+                                {data.me ? `${data.me.name} • ${data.me.role_label}` : 'Memuat akun...'}
                             </p>
                         </div>
                     </div>
@@ -165,6 +180,17 @@ function WarkasPosApp() {
                         </nav>
                     </div>
 
+                    <div className="flex items-center gap-1.5 shrink-0">
+                    {isOwner && (
+                        <a
+                            href="/tim"
+                            title="Kelola akun kasir"
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-bold whitespace-nowrap transition"
+                        >
+                            <Users className="w-4 h-4 text-emerald-400" />
+                            <span className="hidden lg:inline text-slate-200">Kasir</span>
+                        </a>
+                    )}
                     {/* Tombol Toggle Dark / Light Mode (Tampil di HP & Desktop) */}
                     <button
                         type="button"
@@ -184,6 +210,18 @@ function WarkasPosApp() {
                             </>
                         )}
                     </button>
+                    <form method="POST" action="/logout">
+                        <input type="hidden" name="_token" value={csrfToken} />
+                        <button
+                            type="submit"
+                            title="Keluar"
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-bold whitespace-nowrap transition cursor-pointer"
+                        >
+                            <LogOut className="w-4 h-4 text-rose-400" />
+                            <span className="hidden lg:inline text-slate-200">Keluar</span>
+                        </button>
+                    </form>
+                    </div>
                 </div>
             </header>
 
@@ -235,9 +273,10 @@ function WarkasPosApp() {
                                 onGoToBulkEdit={() => setActiveTab('bulk_edit')}
                                 onGoToStockOpname={() => setActiveTab('stock_opname')}
                                 notify={notify}
+                                canManage={isOwner}
                             />
                         )}
-                        {activeTab === 'stock_opname' && (
+                        {isOwner && activeTab === 'stock_opname' && (
                             <StockOpnameTab
                                 products={data.products}
                                 categories={data.categories}
@@ -246,7 +285,7 @@ function WarkasPosApp() {
                                 notify={notify}
                             />
                         )}
-                        {activeTab === 'scan_stock' && (
+                        {isOwner && activeTab === 'scan_stock' && (
                             <ScanStockTab
                                 categories={data.categories}
                                 suppliers={data.suppliers}
@@ -256,7 +295,7 @@ function WarkasPosApp() {
                                 notify={notify}
                             />
                         )}
-                        {activeTab === 'bulk_edit' && (
+                        {isOwner && activeTab === 'bulk_edit' && (
                             <BulkEditTab
                                 products={data.products}
                                 categories={data.categories}
@@ -273,10 +312,10 @@ function WarkasPosApp() {
                                 notify={notify}
                             />
                         )}
-                        {activeTab === 'profit_loss' && (
+                        {isOwner && activeTab === 'profit_loss' && (
                             <ProfitLossTab initialReport={data.profit_loss} notify={notify} />
                         )}
-                        {activeTab === 'suppliers' && (
+                        {isOwner && activeTab === 'suppliers' && (
                             <SuppliersSettingsTab
                                 suppliers={data.suppliers}
                                 customers={data.customers}

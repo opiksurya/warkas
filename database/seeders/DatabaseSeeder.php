@@ -10,13 +10,45 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\StockOpname;
 use App\Models\StoreSetting;
+use App\Models\Store;
 use App\Models\Supplier;
+use App\Models\User;
+use App\Support\Tenancy;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Data demo dimasukkan ke satu toko demo lengkap dengan akun pemilik & kasir
+     * (password: "password"). Jangan dijalankan di server produksi.
+     */
     public function run(): void
+    {
+        $store = Store::firstOrCreate(['slug' => 'warkas-mart-demo'], [
+            'name' => 'WARKAS MART & GROSIR',
+            'is_active' => true,
+        ]);
+
+        User::updateOrCreate(['email' => 'pemilik@warkas.test'], [
+            'name' => 'Pemilik Demo',
+            'password' => 'password',
+            'store_id' => $store->id,
+            'role' => User::ROLE_OWNER,
+            'is_active' => true,
+        ]);
+        User::updateOrCreate(['email' => 'kasir@warkas.test'], [
+            'name' => 'Kasir Demo',
+            'password' => 'password',
+            'store_id' => $store->id,
+            'role' => User::ROLE_CASHIER,
+            'is_active' => true,
+        ]);
+
+        app(Tenancy::class)->run($store, fn () => $this->seedDemoStore());
+    }
+
+    private function seedDemoStore(): void
     {
         // 1. Default Store Settings
         $settings = [

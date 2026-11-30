@@ -31,6 +31,11 @@ export async function apiFetch(url, options = {}) {
             ...(options.headers || {}),
         },
     });
+    if (res.status === 401 || res.status === 419) {
+        // Sesi habis atau akun dinonaktifkan: kembali ke halaman login.
+        window.location.href = '/login';
+        throw new Error('Sesi berakhir, silakan login kembali.');
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         throw new Error(data.message || data.error || 'Terjadi kesalahan pada server');
