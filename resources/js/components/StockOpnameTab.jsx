@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     ClipboardCheck, History, Barcode, Search, CheckCircle2,
-    AlertTriangle, ArrowRight, Save, Printer, Plus, Minus, RefreshCw, Eye, Filter
+    AlertTriangle, ArrowRight, Save, Printer, Plus, Minus, RefreshCw, Eye, Filter, Camera
 } from 'lucide-react';
 import { formatRp, apiFetch } from '../utils/format';
+import CameraScanner from './CameraScanner';
 
 export default function StockOpnameTab({ products, categories, stockOpnames = [], onRefresh, notify }) {
     const [subMode, setSubMode] = useState('worksheet'); // 'worksheet' | 'history'
@@ -22,6 +23,12 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
 
     const scanInputRef = useRef(null);
 
+    // Scan kamera: 'count' = tiap scan menambah hitungan fisik +1, 'find' = cari/sorot produk saja
+    const [showCamera, setShowCamera] = useState(false);
+    const [cameraMode, setCameraMode] = useState('count');
+    const scanCountsRef = useRef({}); // product_id -> jumlah hasil scan di sesi opname ini
+    const [scannedCount, setScannedCount] = useState(0);
+
     // Inisialisasi baris lembar kerja stok opname dari data produk saat ini
     useEffect(() => {
         setOpnameRows(
@@ -39,6 +46,8 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                 reason: '',
             }))
         );
+        scanCountsRef.current = {};
+        setScannedCount(0);
     }, [products]);
 
     useEffect(() => {
@@ -74,6 +83,30 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
         setOpnameRows((prev) =>
             prev.map((row) => (row.product_id === productId ? { ...row, reason } : row))
         );
+    };
+
+    const handleCameraDetected = (code) => {
+        const lc = code.toLowerCase();
+        const found = opnameRows.find(
+            (r) => r.barcode.toLowerCase() === lc || (r.sku && r.sku.toLowerCase() === lc)
+        );
+        if (!found) {
+            return { ok: false, text: 'Tidak ditemukan di daftar produk toko' };
+        }
+        if (cameraMode === 'find') {
+            setSearch(found.barcode);
+            return { ok: true, text: `${found.name} — Stok sistem: ${found.system_stock} ${found.base_unit}` };
+        }
+        // Mode hitung: scan pertama produk ini = 1, scan berikutnya +1
+        const counts = scanCountsRef.current;
+        const isFirst = !counts[found.product_id];
+        counts[found.product_id] = (counts[found.product_id] || 0) + 1;
+        if (isFirst) setScannedCount(Object.keys(counts).length);
+        handlePhysicalStockChange(found.product_id, counts[found.product_id]);
+        return {
+            ok: true,
+            text: `${found.name}: fisik ${counts[found.product_id]} ${found.base_unit} (sistem ${found.system_stock})`,
+        };
     };
 
     const handleBarcodeScanOpname = (e) => {
@@ -331,12 +364,59 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                     />
                                 </div>
                                 <button
+                                    type="button"
+                                    onClick={() => setShowCamera(true)}
+                                    className="px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer flex items-center gap-1"
+                                    aria-label="Scan pakai kamera"
+                                >
+                                    <Camera className="w-4 h-4" />
+                                </button>
+                                <button
                                     type="submit"
                                     className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold rounded-xl text-xs cursor-pointer"
                                 >
                                     Cari
                                 </button>
                             </form>
+
+                            <CameraScanner
+                                open={showCamera}
+                                onClose={() => setShowCamera(false)}
+                                onDetected={handleCameraDetected}
+                                continuous
+                                title="Scan Stok Opname (Kamera)"
+                                hint={
+                                    cameraMode === 'count'
+                                        ? `Mode hitung: tiap barang di-scan = +1 fisik · ${scannedCount} produk terhitung`
+                                        : 'Mode cari: scan untuk menampilkan produk'
+                                }
+                                footer={
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setCameraMode('count')}
+                                            className={`py-2.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                                                cameraMode === 'count'
+                                                    ? 'bg-emerald-600 text-white border-emerald-500'
+                                                    : 'bg-slate-900 text-slate-400 border-slate-800'
+                                            }`}
+                                        >
+                                            Hitung Fisik (+1 / scan)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setCameraMode('find')}
+                                            className={`py-2.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                                                cameraMode === 'find'
+                                                    ? 'bg-emerald-600 text-white border-emerald-500'
+                                                    : 'bg-slate-900 text-slate-400 border-slate-800'
+                                            }`}
+                                        >
+                                            Cari Produk Saja
+                                        </button>
+                                    </div>
+                                }
+                            />
 
                             <div className="relative sm:col-span-3">
                                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

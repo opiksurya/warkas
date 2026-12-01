@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { Barcode, Database, Calculator, Save, Sparkles, CheckCircle2, Info, Search } from 'lucide-react';
+import { Barcode, Database, Calculator, Save, Sparkles, CheckCircle2, Info, Search, Camera } from 'lucide-react';
 import { formatRp, calculateSellingPrice, apiFetch } from '../utils/format';
+import CameraScanner from './CameraScanner';
 
 export default function ScanStockTab({ categories, suppliers, catalogSamples, catalogCount, onProductSaved, notify }) {
     const [barcode, setBarcode] = useState('');
@@ -32,6 +33,7 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
     const [catalogResults, setCatalogResults] = useState(catalogSamples || []);
 
     const barcodeRef = useRef(null);
+    const [showCamera, setShowCamera] = useState(false);
 
     const recomputeSelling = (cPrice, mType, mVal, roundFlag) => {
         const computed = calculateSellingPrice(cPrice, mType, mVal, roundFlag);
@@ -184,6 +186,15 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                         />
                         <button
                             type="button"
+                            onClick={() => setShowCamera(true)}
+                            className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-semibold rounded-xl text-sm cursor-pointer flex items-center gap-1.5"
+                            aria-label="Scan pakai kamera"
+                        >
+                            <Camera className="w-4 h-4" />
+                            <span className="hidden sm:inline">Kamera</span>
+                        </button>
+                        <button
+                            type="button"
                             onClick={() => handleBarcodeLookup(barcode)}
                             disabled={isLookingUp}
                             className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm cursor-pointer"
@@ -191,6 +202,18 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                             {isLookingUp ? 'Mencari...' : 'Cek Barcode'}
                         </button>
                     </div>
+
+                    <CameraScanner
+                        open={showCamera}
+                        onClose={() => setShowCamera(false)}
+                        continuous={false}
+                        title="Scan Barcode Produk (Kamera)"
+                        hint="Kamera menutup otomatis setelah barcode terbaca"
+                        onDetected={(code) => {
+                            handleBarcodeLookup(code);
+                            return { ok: true, text: 'Barcode terbaca, mencari data produk...' };
+                        }}
+                    />
 
                     {lookupResult && (
                         <div

@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
     Barcode, Search, Plus, Minus, Trash2, Send, Printer,
-    CheckCircle2, CreditCard, Wallet, QrCode, FileText, UserPlus, Sparkles, ExternalLink, ShoppingBag, X, ChevronUp
+    CheckCircle2, CreditCard, Wallet, QrCode, FileText, UserPlus, Sparkles, ExternalLink, ShoppingBag, X, ChevronUp, Camera
 } from 'lucide-react';
 import { formatRp, apiFetch } from '../utils/format';
+import CameraScanner from './CameraScanner';
 
 export default function PosCashierTab({ products, categories, customers, settings, onCheckoutSuccess, notify }) {
     const [barcodeInput, setBarcodeInput] = useState('');
@@ -11,6 +12,7 @@ export default function PosCashierTab({ products, categories, customers, setting
     const [selectedCategory, setSelectedCategory] = useState('ALL');
     const [cart, setCart] = useState([]);
     const [showMobileCartSheet, setShowMobileCartSheet] = useState(false);
+    const [showCamera, setShowCamera] = useState(false);
 
     // Pembayaran & Piutang
     const [discountAmount, setDiscountAmount] = useState(0);
@@ -83,6 +85,22 @@ export default function PosCashierTab({ products, categories, customers, setting
                 },
             ];
         });
+    };
+
+    const findProductByCode = (code) =>
+        products.find(
+            (p) => p.barcode.toLowerCase() === code.toLowerCase() || (p.sku && p.sku.toLowerCase() === code.toLowerCase())
+        );
+
+    // Scan kamera: tambah 1 ke keranjang per barang (anti double-scan ditangani CameraScanner)
+    const handleCameraDetected = (code) => {
+        const found = findProductByCode(code);
+        if (!found) {
+            return { ok: false, text: 'Belum ada di stok toko (daftarkan di menu Scan+)' };
+        }
+        const inCart = cart.find((item) => item.product_id === found.id);
+        addToCart(found, 1);
+        return { ok: true, text: `+1 ${found.name} (total ${(inCart?.qty || 0) + 1})` };
     };
 
     const handleBarcodeSubmit = (e) => {
@@ -453,12 +471,30 @@ export default function PosCashierTab({ products, categories, customers, setting
                             />
                         </div>
                         <button
+                            type="button"
+                            onClick={() => setShowCamera(true)}
+                            className="px-3 py-2.5 sm:py-3 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs sm:text-sm transition shrink-0 cursor-pointer flex items-center gap-1.5"
+                            aria-label="Scan pakai kamera"
+                        >
+                            <Camera className="w-4 h-4" />
+                            <span className="hidden sm:inline">Kamera</span>
+                        </button>
+                        <button
                             type="submit"
                             className="px-4 py-2.5 sm:py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs sm:text-sm transition shrink-0 cursor-pointer"
                         >
                             + Scan
                         </button>
                     </form>
+
+                    <CameraScanner
+                        open={showCamera}
+                        onClose={() => setShowCamera(false)}
+                        onDetected={handleCameraDetected}
+                        continuous
+                        title="Scan Kasir (Kamera)"
+                        hint={`Keranjang: ${cart.reduce((a, i) => a + i.qty, 0)} item`}
+                    />
 
                     {/* Tombol Simulasi Scan Barcode Cepat (Horizontal Scrollable di HP) */}
                     <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs">

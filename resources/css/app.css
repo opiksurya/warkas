@@ -158,3 +158,9 @@ html.theme-light body,
         touch-action: manipulation;
     }
 }
+
+/* Garis animasi pemindai kamera */
+@keyframes scanline {
+    0%, 100% { top: 12%; }
+    50% { top: 88%; }
+}
