@@ -467,8 +467,8 @@ export default function PosCashierTab({ products, categories, customers, setting
             <div className="lg:col-span-7 space-y-3.5">
                 {/* Bar Scan Barcode Cepat */}
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-lg">
-                    <form onSubmit={handleBarcodeSubmit} className="flex flex-col sm:flex-row gap-2">
-                        <div className="relative w-full sm:flex-1 min-w-0">
+                    <form onSubmit={handleBarcodeSubmit} className="space-y-2">
+                        <div className="relative w-full">
                             <Barcode className="w-5 h-5 text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2" />
                             <input
                                 ref={barcodeInputRef}
@@ -479,19 +479,19 @@ export default function PosCashierTab({ products, categories, customers, setting
                                 className="w-full pl-10 pr-3 py-2.5 sm:py-3 bg-slate-950 border border-emerald-500/40 rounded-xl text-white font-mono text-sm focus:outline-none focus:border-emerald-400"
                             />
                         </div>
-                        <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
+                        <div className="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
                                 onClick={() => setShowCamera(true)}
-                                className="w-full sm:w-auto px-3.5 py-2.5 sm:py-3 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+                                className="w-full px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
                                 aria-label="Scan pakai kamera"
                             >
                                 <Camera className="w-4 h-4 shrink-0" />
-                                <span>Kamera</span>
+                                <span>Scan Kamera</span>
                             </button>
                             <button
                                 type="submit"
-                                className="w-full sm:w-auto px-4 py-2.5 sm:py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center whitespace-nowrap"
+                                className="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center whitespace-nowrap"
                             >
                                 + Scan Masuk
                             </button>

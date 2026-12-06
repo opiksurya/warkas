@@ -191,7 +191,7 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                     <label className="text-xs font-semibold text-emerald-300 block">
                         1. Scan Barcode Barang (Tekan Enter atau Klik Cari Barcode)
                     </label>
-                    <div className="flex flex-col sm:flex-row gap-2">
+                    <div className="space-y-2.5">
                         <input
                             ref={barcodeRef}
                             type="text"
@@ -203,24 +203,24 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                                     handleBarcodeLookup(barcode);
                                 }
                             }}
-                            placeholder="Scan atau ketik barcode..."
-                            className="w-full sm:flex-1 min-w-0 px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl font-mono text-sm text-white focus:outline-none focus:border-emerald-400"
+                            placeholder="Scan atau ketik barcode (contoh: 8998866200318)..."
+                            className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl font-mono text-sm text-white focus:outline-none focus:border-emerald-400"
                         />
-                        <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
+                        <div className="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
                                 onClick={() => setShowCamera(true)}
-                                className="w-full sm:w-auto px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1.5"
+                                className="w-full px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1.5"
                                 aria-label="Scan pakai kamera"
                             >
                                 <Camera className="w-4 h-4 shrink-0" />
-                                <span>Kamera</span>
+                                <span>Scan Kamera</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => handleBarcodeLookup(barcode)}
                                 disabled={isLookingUp}
-                                className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center whitespace-nowrap"
+                                className="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center whitespace-nowrap"
                             >
                                 {isLookingUp ? 'Mencari...' : 'Cek Barcode'}
                             </button>
