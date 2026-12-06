@@ -187,11 +187,11 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                 </div>
 
                 {/* Bar Scan Barcode */}
-                <div className="p-3.5 sm:p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-3">
+                <div className="p-3.5 sm:p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-2.5 overflow-hidden">
                     <label className="text-xs font-semibold text-emerald-300 block">
-                        1. Scan Barcode Barang (Tekan Enter / Kamera / Cek)
+                        1. Scan Barcode Barang (Tekan Enter atau Klik Cari Barcode)
                     </label>
-                    <div className="flex gap-1.5 sm:gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                         <input
                             ref={barcodeRef}
                             type="text"
@@ -203,26 +203,28 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                                     handleBarcodeLookup(barcode);
                                 }
                             }}
-                            placeholder="Scan / ketik barcode..."
-                            className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl font-mono text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400"
+                            placeholder="Scan atau ketik barcode..."
+                            className="w-full sm:flex-1 min-w-0 px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl font-mono text-sm text-white focus:outline-none focus:border-emerald-400"
                         />
-                        <button
-                            type="button"
-                            onClick={() => setShowCamera(true)}
-                            className="px-3 sm:px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 shrink-0"
-                            aria-label="Scan pakai kamera"
-                        >
-                            <Camera className="w-4 h-4" />
-                            <span className="hidden sm:inline">Kamera</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleBarcodeLookup(barcode)}
-                            disabled={isLookingUp}
-                            className="px-3.5 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-xs sm:text-sm cursor-pointer shrink-0"
-                        >
-                            {isLookingUp ? '...' : 'Cek'}
-                        </button>
+                        <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setShowCamera(true)}
+                                className="w-full sm:w-auto px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1.5"
+                                aria-label="Scan pakai kamera"
+                            >
+                                <Camera className="w-4 h-4 shrink-0" />
+                                <span>Kamera</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleBarcodeLookup(barcode)}
+                                disabled={isLookingUp}
+                                className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center whitespace-nowrap"
+                            >
+                                {isLookingUp ? 'Mencari...' : 'Cek Barcode'}
+                            </button>
+                        </div>
                     </div>
 
                     <CameraScanner

@@ -356,32 +356,35 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
 
                         {/* Bar Scan Barcode, Pencarian, dan Filter Selisih */}
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                            <form onSubmit={handleBarcodeScanOpname} className="sm:col-span-4 flex gap-1.5">
-                                <div className="relative flex-1 min-w-0">
+                            <form onSubmit={handleBarcodeScanOpname} className="sm:col-span-4 flex flex-col sm:flex-row gap-2">
+                                <div className="relative w-full sm:flex-1 min-w-0">
                                     <Barcode className="w-4 h-4 text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                     <input
                                         ref={scanInputRef}
                                         type="text"
                                         value={scanBarcodeInput}
                                         onChange={(e) => setScanBarcodeInput(e.target.value)}
-                                        placeholder="Scan barcode..."
-                                        className="w-full pl-9 pr-2.5 py-2.5 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-mono text-white"
+                                        placeholder="Scan barcode barang..."
+                                        className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-mono text-white"
                                     />
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowCamera(true)}
-                                    className="px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer flex items-center gap-1 shrink-0"
-                                    aria-label="Scan pakai kamera"
-                                >
-                                    <Camera className="w-4 h-4" />
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold rounded-xl text-xs cursor-pointer shrink-0"
-                                >
-                                    Cari
-                                </button>
+                                <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCamera(true)}
+                                        className="w-full sm:w-auto px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer flex items-center justify-center gap-1.5"
+                                        aria-label="Scan pakai kamera"
+                                    >
+                                        <Camera className="w-4 h-4 shrink-0" />
+                                        <span className="sm:hidden">Kamera</span>
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="w-full sm:w-auto px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold rounded-xl text-xs cursor-pointer"
+                                    >
+                                        Cari
+                                    </button>
+                                </div>
                             </form>
 
                             <CameraScanner
