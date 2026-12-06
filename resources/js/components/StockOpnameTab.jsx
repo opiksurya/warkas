@@ -3,7 +3,7 @@ import {
     ClipboardCheck, History, Barcode, Search, CheckCircle2,
     AlertTriangle, ArrowRight, Save, Printer, Plus, Minus, RefreshCw, Eye, Filter, Camera
 } from 'lucide-react';
-import { formatRp, apiFetch } from '../utils/format';
+import { formatRp, apiFetch, matchesBarcode } from '../utils/format';
 import CameraScanner from './CameraScanner';
 
 export default function StockOpnameTab({ products, categories, stockOpnames = [], onRefresh, notify }) {
@@ -85,11 +85,20 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
         );
     };
 
-    const handleCameraDetected = (code) => {
-        const lc = code.toLowerCase();
-        const found = opnameRows.find(
-            (r) => r.barcode.toLowerCase() === lc || (r.sku && r.sku.toLowerCase() === lc)
+    const findOpnameRowByCode = (code) => {
+        const trimmed = String(code || '').trim();
+        if (!trimmed) return null;
+        const lc = trimmed.toLowerCase();
+        return (
+            opnameRows.find((r) => r.barcode.toLowerCase() === lc) ||
+            opnameRows.find(
+                (r) => matchesBarcode(r.barcode, trimmed) || (r.sku && r.sku.toLowerCase() === lc)
+            )
         );
+    };
+
+    const handleCameraDetected = (code) => {
+        const found = findOpnameRowByCode(code);
         if (!found) {
             return { ok: false, text: 'Tidak ditemukan di daftar produk toko' };
         }
@@ -114,11 +123,7 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
         const code = scanBarcodeInput.trim();
         if (!code) return;
 
-        const found = opnameRows.find(
-            (r) =>
-                r.barcode.toLowerCase() === code.toLowerCase() ||
-                (r.sku && r.sku.toLowerCase() === code.toLowerCase())
-        );
+        const found = findOpnameRowByCode(code);
 
         if (found) {
             setSearch(found.barcode);

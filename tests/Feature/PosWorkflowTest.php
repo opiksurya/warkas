@@ -113,4 +113,44 @@ class PosWorkflowTest extends TestCase
         $this->assertEquals(28, $opnameRes->json('stock_opname.items.0.physical_stock'));
         $this->assertEquals(-2, $opnameRes->json('stock_opname.items.0.difference_qty'));
     }
+
+    public function test_upca_and_ean13_leading_zero_barcodes_match_across_iphone_and_android(): void
+    {
+        // Indomie disimpan di toko sebagai UPC-A 12 digit: 089686010947
+        // Saat iPhone (ZXing) memindai sebagai EAN-13 berawalan '0' (0089686010947), harus tetap menemukan produk toko.
+        $storeLookup = $this->getJson('/api/pos/barcode-lookup?barcode=0089686010947')
+            ->assertStatus(200)
+            ->assertJsonPath('found_in', 'store_inventory')
+            ->assertJsonPath('exists_in_store', true)
+            ->assertJsonPath('product.barcode', '089686010947');
+
+        $existingId = $storeLookup->json('product.id');
+        $initialStock = (float) $storeLookup->json('product.stock');
+
+        // Restock memakai varian 13 digit (0089686010947) harus menambah stok produk yang sama, bukan bikin duplikat.
+        $this->postJson('/api/pos/products/scan-save', [
+            'barcode' => '0089686010947',
+            'name' => 'Indomie Mi Goreng Spesial 85g',
+            'base_unit' => 'PCS',
+            'cost_price' => 2800,
+            'markup_type' => 'nominal',
+            'markup_value' => 700,
+            'auto_round' => true,
+            'selling_price' => 3500,
+            'stock_input' => 10,
+            'stock_mode' => 'add',
+        ])->assertStatus(200)
+            ->assertJsonPath('product.id', $existingId)
+            ->assertJsonPath('product.barcode', '089686010947');
+
+        $this->assertEquals($initialStock + 10, (float) Product::find($existingId)->stock);
+        $this->assertEquals(1, Product::whereIn('barcode', ['089686010947', '0089686010947'])->count());
+
+        // Katalog ABC Sambal tersimpan sebagai 13 digit awalan '0' (0711844110052).
+        // Saat Android memindai 12 digit UPC-A (711844110052), harus tetap ditemukan di katalog lokal.
+        $this->getJson('/api/pos/barcode-lookup?barcode=711844110052')
+            ->assertStatus(200)
+            ->assertJsonPath('found_in', 'api_product_indonesia_local')
+            ->assertJsonPath('catalog.barcode', '0711844110052');
+    }
 }

@@ -9,6 +9,31 @@ use Illuminate\Support\Facades\Http;
 class ProductLookupService
 {
     /**
+     * Hasilkan varian barcode ekuivalen GS1 (UPC-A 12 digit <-> EAN-13 13 digit awalan '0').
+     * iPhone (ZXing WASM) sering menambahkan '0' di depan UPC-A, sedangkan Android (BarcodeDetector native)
+     * mengembalikan 12 digit apa adanya.
+     *
+     * @return list<string>
+     */
+    public static function barcodeVariants(string $barcode): array
+    {
+        $barcode = trim($barcode);
+        if ($barcode === '') {
+            return [];
+        }
+
+        $variants = [$barcode];
+
+        if (preg_match('/^0\d{12}$/', $barcode) === 1) {
+            $variants[] = substr($barcode, 1);
+        } elseif (preg_match('/^\d{12}$/', $barcode) === 1) {
+            $variants[] = '0' . $barcode;
+        }
+
+        return array_values(array_unique($variants));
+    }
+
+    /**
      * Cari produk berdasarkan barcode:
      * 1. Cek di tabel `products` toko
      * 2. Cek di tabel `indonesia_product_catalogs` (Local Mirror ariph007/api-product-indonesia)
@@ -17,11 +42,13 @@ class ProductLookupService
     public function lookupByBarcode(string $barcode): array
     {
         $barcode = trim($barcode);
+        $variants = self::barcodeVariants($barcode);
 
-        // 1. Cek di inventaris toko sendiri
-        $existingProduct = Product::with(['category', 'supplier'])
-            ->where('barcode', $barcode)
-            ->first();
+        // 1. Cek di inventaris toko sendiri (cocokkan 12 digit UPC-A maupun 13 digit awalan '0')
+        $existingProducts = Product::with(['category', 'supplier'])
+            ->whereIn('barcode', $variants)
+            ->get();
+        $existingProduct = $existingProducts->firstWhere('barcode', $barcode) ?? $existingProducts->first();
 
         if ($existingProduct) {
             return [
@@ -34,7 +61,8 @@ class ProductLookupService
         }
 
         // 2. Cek di katalog database produk Indonesia lokal (github.com/ariph007/api-product-indonesia)
-        $catalog = IndonesiaProductCatalog::where('barcode', $barcode)->first();
+        $catalogs = IndonesiaProductCatalog::whereIn('barcode', $variants)->get();
+        $catalog = $catalogs->firstWhere('barcode', $barcode) ?? $catalogs->first();
 
         if ($catalog) {
             return [

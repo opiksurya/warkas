@@ -52,6 +52,7 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
 
             if (res.exists_in_store && res.product) {
                 const p = res.product;
+                setBarcode(p.barcode);
                 setName(p.name);
                 setCategoryId(p.category_id || '');
                 setSupplierId(p.supplier_id || '');

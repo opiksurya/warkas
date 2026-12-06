@@ -99,10 +99,20 @@ class PosApiController extends Controller
     public function searchIndonesiaCatalog(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q', ''));
+        $barcodeVariants = preg_match('/^\d{12,13}$/', $q) === 1
+            ? ProductLookupService::barcodeVariants($q)
+            : [];
+
         $items = IndonesiaProductCatalog::query()
-            ->when($q, fn ($query) => $query->where('name', 'like', "%{$q}%")
-                ->orWhere('barcode', 'like', "%{$q}%")
-                ->orWhere('brand', 'like', "%{$q}%"))
+            ->when($q, function ($query) use ($q, $barcodeVariants) {
+                $query->where('name', 'like', "%{$q}%")
+                    ->orWhere('barcode', 'like', "%{$q}%")
+                    ->orWhere('brand', 'like', "%{$q}%");
+
+                if ($barcodeVariants !== []) {
+                    $query->orWhereIn('barcode', $barcodeVariants);
+                }
+            })
             ->limit(40)
             ->get();
 
@@ -144,7 +154,9 @@ class PosApiController extends Controller
                 $categoryId = $cat->id;
             }
 
-            $existing = Product::where('barcode', $data['barcode'])->lockForUpdate()->first();
+            $variants = ProductLookupService::barcodeVariants($data['barcode']);
+            $matches = Product::whereIn('barcode', $variants)->lockForUpdate()->get();
+            $existing = $matches->firstWhere('barcode', $data['barcode']) ?? $matches->first();
             $mode = $data['stock_mode'] ?? 'add';
 
             if ($existing) {
@@ -161,7 +173,7 @@ class PosApiController extends Controller
                 $existing->update([
                     'name' => $data['name'],
                     'category_id' => $categoryId ?: $existing->category_id,
-                    'supplier_id' => $data['supplier_id'] ?: $existing->supplier_id,
+                    'supplier_id' => ($data['supplier_id'] ?? null) ?: $existing->supplier_id,
                     'base_unit' => strtoupper($data['base_unit']),
                     'cost_price' => round($newCost, 2),
                     'markup_type' => $data['markup_type'],
@@ -172,7 +184,7 @@ class PosApiController extends Controller
                     'wholesale_price' => $data['wholesale_price'] ?? $existing->wholesale_price,
                     'stock' => $newStock,
                     'min_stock_alert' => $data['min_stock_alert'] ?? $existing->min_stock_alert,
-                    'nearest_expiry_date' => $data['nearest_expiry_date'] ?: $existing->nearest_expiry_date,
+                    'nearest_expiry_date' => ($data['nearest_expiry_date'] ?? null) ?: $existing->nearest_expiry_date,
                 ]);
                 $product = $existing;
             } else {

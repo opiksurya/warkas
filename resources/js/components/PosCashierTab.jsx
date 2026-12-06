@@ -3,7 +3,7 @@ import {
     Barcode, Search, Plus, Minus, Trash2, Send, Printer,
     CheckCircle2, CreditCard, Wallet, QrCode, FileText, UserPlus, Sparkles, ExternalLink, ShoppingBag, X, ChevronUp, Camera
 } from 'lucide-react';
-import { formatRp, apiFetch } from '../utils/format';
+import { formatRp, apiFetch, matchesBarcode } from '../utils/format';
 import CameraScanner from './CameraScanner';
 
 export default function PosCashierTab({ products, categories, customers, settings, onCheckoutSuccess, notify }) {
@@ -87,10 +87,17 @@ export default function PosCashierTab({ products, categories, customers, setting
         });
     };
 
-    const findProductByCode = (code) =>
-        products.find(
-            (p) => p.barcode.toLowerCase() === code.toLowerCase() || (p.sku && p.sku.toLowerCase() === code.toLowerCase())
+    const findProductByCode = (code) => {
+        const trimmed = String(code || '').trim();
+        if (!trimmed) return null;
+        const lc = trimmed.toLowerCase();
+        return (
+            products.find((p) => p.barcode.toLowerCase() === lc) ||
+            products.find(
+                (p) => matchesBarcode(p.barcode, trimmed) || (p.sku && p.sku.toLowerCase() === lc)
+            )
         );
+    };
 
     // Scan kamera: tambah 1 ke keranjang per barang (anti double-scan ditangani CameraScanner)
     const handleCameraDetected = (code) => {
@@ -108,9 +115,7 @@ export default function PosCashierTab({ products, categories, customers, setting
         const code = barcodeInput.trim();
         if (!code) return;
 
-        const found = products.find(
-            (p) => p.barcode.toLowerCase() === code.toLowerCase() || (p.sku && p.sku.toLowerCase() === code.toLowerCase())
-        );
+        const found = findProductByCode(code);
 
         if (found) {
             addToCart(found, 1);

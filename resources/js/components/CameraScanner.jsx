@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Zap, ZapOff, Camera, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { normalizeBarcode } from '../utils/format';
 
 /**
  * Pemindai barcode lewat kamera HP (BarcodeDetector native, fallback ZXing WASM).
@@ -212,7 +213,13 @@ export default function CameraScanner({ open, onClose, onDetected, continuous = 
 
                     const results = await detector.detect(canvas);
                     if (!cancelled) {
-                        const codes = [...new Set(results.map((r) => String(r.rawValue || '').trim()).filter(Boolean))];
+                        const codes = [
+                            ...new Set(
+                                results
+                                    .map((r) => normalizeBarcode(r.rawValue, r.format))
+                                    .filter(Boolean)
+                            ),
+                        ];
                         if (codes.length) handleCodes(codes);
                     }
                 } catch (err) {
