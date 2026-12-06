@@ -357,28 +357,28 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                         {/* Bar Scan Barcode, Pencarian, dan Filter Selisih */}
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                             <form onSubmit={handleBarcodeScanOpname} className="sm:col-span-4 flex gap-1.5">
-                                <div className="relative flex-1">
+                                <div className="relative flex-1 min-w-0">
                                     <Barcode className="w-4 h-4 text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                     <input
                                         ref={scanInputRef}
                                         type="text"
                                         value={scanBarcodeInput}
                                         onChange={(e) => setScanBarcodeInput(e.target.value)}
-                                        placeholder="Scan barcode barang..."
-                                        className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-mono text-white"
+                                        placeholder="Scan barcode..."
+                                        className="w-full pl-9 pr-2.5 py-2.5 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-mono text-white"
                                     />
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setShowCamera(true)}
-                                    className="px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer flex items-center gap-1"
+                                    className="px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer flex items-center gap-1 shrink-0"
                                     aria-label="Scan pakai kamera"
                                 >
                                     <Camera className="w-4 h-4" />
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold rounded-xl text-xs cursor-pointer"
+                                    className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold rounded-xl text-xs cursor-pointer shrink-0"
                                 >
                                     Cari
                                 </button>
@@ -511,19 +511,19 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                             </span>
                                         </div>
 
-                                        {/* Sandingan Data Lama vs Input Data Baru */}
-                                        <div className="grid grid-cols-2 gap-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-800 items-center">
-                                            <div>
+                                        {/* Sandingan Data Lama vs Input Data Baru (Anti-Overflow di HP 360px) */}
+                                        <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900 border border-slate-800">
+                                            <div className="min-w-0">
                                                 <span className="text-[10px] text-slate-400 block">
-                                                    Data Stok Lama (Sistem)
+                                                    Stok Lama (Sistem)
                                                 </span>
-                                                <span className="text-base font-extrabold text-slate-200">
+                                                <span className="text-sm sm:text-base font-extrabold text-slate-200">
                                                     {row.system_stock} {row.base_unit}
                                                 </span>
                                             </div>
-                                            <div>
+                                            <div className="text-right shrink-0">
                                                 <span className="text-[10px] text-emerald-400 font-bold block mb-1">
-                                                    Data Stok Baru (Fisik)
+                                                    Stok Baru (Fisik)
                                                 </span>
                                                 <div className="flex items-center gap-1">
                                                     <button
@@ -534,7 +534,7 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                                                 Math.max(0, phys - 1)
                                                             )
                                                         }
-                                                        className="w-8 h-8 rounded-lg bg-slate-800 text-white flex items-center justify-center"
+                                                        className="w-8 h-8 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0"
                                                     >
                                                         <Minus className="w-3.5 h-3.5" />
                                                     </button>
@@ -547,14 +547,14 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                                                 e.target.value
                                                             )
                                                         }
-                                                        className="w-16 text-center py-1.5 bg-slate-950 border border-emerald-500 rounded-lg text-xs font-extrabold text-white"
+                                                        className="w-14 text-center py-1.5 bg-slate-950 border border-emerald-500 rounded-lg text-xs font-extrabold text-white"
                                                     />
                                                     <button
                                                         type="button"
                                                         onClick={() =>
                                                             handlePhysicalStockChange(row.product_id, phys + 1)
                                                         }
-                                                        className="w-8 h-8 rounded-lg bg-slate-800 text-white flex items-center justify-center"
+                                                        className="w-8 h-8 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0"
                                                     >
                                                         <Plus className="w-3.5 h-3.5" />
                                                     </button>
@@ -563,23 +563,25 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                         </div>
 
                                         {diffQty !== 0 && (
-                                            <div className="flex items-center justify-between gap-2 pt-1">
-                                                <span
-                                                    className={`text-xs font-bold ${
-                                                        diffVal < 0 ? 'text-rose-400' : 'text-emerald-400'
-                                                    }`}
-                                                >
-                                                    Nilai Selisih:{' '}
-                                                    {diffVal >= 0
-                                                        ? `+${formatRp(diffVal)}`
-                                                        : `-${formatRp(Math.abs(diffVal))}`}
-                                                </span>
+                                            <div className="flex flex-col gap-2 pt-1">
+                                                <div className="flex items-center justify-between text-xs">
+                                                    <span className="text-slate-400">Nilai Selisih:</span>
+                                                    <span
+                                                        className={`font-bold ${
+                                                            diffVal < 0 ? 'text-rose-400' : 'text-emerald-400'
+                                                        }`}
+                                                    >
+                                                        {diffVal >= 0
+                                                            ? `+${formatRp(diffVal)}`
+                                                            : `-${formatRp(Math.abs(diffVal))}`}
+                                                    </span>
+                                                </div>
                                                 <select
                                                     value={row.reason}
                                                     onChange={(e) =>
                                                         handleReasonChange(row.product_id, e.target.value)
                                                     }
-                                                    className="px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white"
+                                                    className="w-full px-2.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white"
                                                 >
                                                     <option value="Selisih Kurang / Susut">
                                                         Selisih Kurang / Susut
@@ -867,7 +869,7 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                         </p>
                                     </div>
 
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <label className="flex items-center gap-1.5 text-xs text-amber-300 bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer">
                                             <input
                                                 type="checkbox"
@@ -875,7 +877,7 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                                 onChange={(e) => setHistoryShowDiffOnly(e.target.checked)}
                                                 className="rounded text-emerald-500"
                                             />
-                                            Hanya Tampilkan yang Selisih
+                                            Hanya yang Selisih
                                         </label>
                                         <button
                                             type="button"
@@ -897,23 +899,23 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                         </span>
                                     </div>
                                     <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                                        <span className="text-slate-400 block">Total Selisih Lebih</span>
-                                        <span className="text-sm font-extrabold text-emerald-400">
+                                        <span className="text-slate-400 block">Selisih Lebih</span>
+                                        <span className="text-xs sm:text-sm font-extrabold text-emerald-400 break-words">
                                             +{selectedHistory.total_surplus_qty} (+
                                             {formatRp(selectedHistory.total_surplus_value)})
                                         </span>
                                     </div>
                                     <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                                        <span className="text-slate-400 block">Total Selisih Kurang</span>
-                                        <span className="text-sm font-extrabold text-rose-400">
+                                        <span className="text-slate-400 block">Selisih Kurang</span>
+                                        <span className="text-xs sm:text-sm font-extrabold text-rose-400 break-words">
                                             -{selectedHistory.total_deficit_qty} (-
                                             {formatRp(selectedHistory.total_deficit_value)})
                                         </span>
                                     </div>
                                     <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                                        <span className="text-slate-400 block">Selisih Bersih (HPP)</span>
+                                        <span className="text-slate-400 block">Selisih Bersih</span>
                                         <span
-                                            className={`text-sm font-extrabold ${
+                                            className={`text-xs sm:text-sm font-extrabold ${
                                                 selectedHistory.net_value_difference < 0
                                                     ? 'text-rose-400'
                                                     : 'text-emerald-400'
@@ -926,8 +928,93 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                     </div>
                                 </div>
 
-                                {/* Tabel Rincian Perbandingan Data Lama vs Data Baru */}
-                                <div className="overflow-x-auto border border-slate-800 rounded-xl">
+                                {/* Kartu Rincian History Khusus HP (Mobile) */}
+                                <div className="md:hidden space-y-2.5">
+                                    {(selectedHistory.items || [])
+                                        .filter((item) =>
+                                            historyShowDiffOnly
+                                                ? Math.abs(Number(item.difference_qty)) >= 0.001
+                                                : true
+                                        )
+                                        .map((item) => {
+                                            const diff = Number(item.difference_qty || 0);
+                                            const diffVal = Number(item.difference_value || 0);
+                                            return (
+                                                <div
+                                                    key={item.id}
+                                                    className={`p-3 rounded-xl bg-slate-950 border space-y-2 text-xs ${
+                                                        diff < 0
+                                                            ? 'border-rose-500/40'
+                                                            : diff > 0
+                                                            ? 'border-emerald-500/40'
+                                                            : 'border-slate-800'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div className="min-w-0">
+                                                            <div className="font-mono text-[10px] text-emerald-400">
+                                                                {item.barcode}
+                                                            </div>
+                                                            <div className="font-bold text-white leading-snug">
+                                                                {item.product_name}
+                                                            </div>
+                                                        </div>
+                                                        <span
+                                                            className={`px-2 py-0.5 rounded-full font-extrabold shrink-0 ${
+                                                                diff === 0
+                                                                    ? 'bg-slate-800 text-slate-400'
+                                                                    : diff > 0
+                                                                    ? 'bg-emerald-500/20 text-emerald-300'
+                                                                    : 'bg-rose-500/20 text-rose-300'
+                                                            }`}
+                                                        >
+                                                            {diff === 0 ? 'Cocok' : diff > 0 ? `+${diff}` : diff}
+                                                        </span>
+                                                    </div>
+                                                    <div className="grid grid-cols-3 gap-2 p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-[11px]">
+                                                        <div>
+                                                            <span className="text-slate-400 block">Stok Lama</span>
+                                                            <span className="font-semibold text-slate-200">
+                                                                {item.system_stock} {item.unit_name}
+                                                            </span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-slate-400 block">Stok Baru</span>
+                                                            <span className="font-extrabold text-white">
+                                                                {item.physical_stock} {item.unit_name}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <span className="text-slate-400 block">Selisih Rp</span>
+                                                            <span
+                                                                className={`font-bold ${
+                                                                    diffVal < 0
+                                                                        ? 'text-rose-400'
+                                                                        : diffVal > 0
+                                                                        ? 'text-emerald-400'
+                                                                        : 'text-slate-400'
+                                                                }`}
+                                                            >
+                                                                {diffVal === 0
+                                                                    ? 'Rp 0'
+                                                                    : diffVal > 0
+                                                                    ? `+${formatRp(diffVal)}`
+                                                                    : `-${formatRp(Math.abs(diffVal))}`}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    {item.reason && (
+                                                        <p className="text-[11px] text-slate-400">
+                                                            Ket: {item.reason}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                </div>
+
+                                {/* Tabel Rincian Perbandingan Data Lama vs Data Baru (Desktop) */}
+                                <div className="hidden md:block overflow-x-auto border border-slate-800 rounded-xl">
                                     <table className="w-full text-left border-collapse text-xs">
                                         <thead>
                                             <tr className="bg-slate-950 text-slate-400 border-b border-slate-800">

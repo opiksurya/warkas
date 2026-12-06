@@ -88,6 +88,8 @@ html.theme-light body,
 .theme-light .bg-emerald-600 .text-white,
 .theme-light .bg-emerald-600 span,
 .theme-light .bg-rose-600.text-white,
+.theme-light .bg-rose-600 .text-white,
+.theme-light .bg-rose-600 span,
 .theme-light .bg-slate-900.text-white {
     color: #ffffff !important;
 }
@@ -98,6 +100,10 @@ html.theme-light body,
 
 .theme-light .bg-emerald-600 {
     background-color: #059669 !important;
+}
+
+.theme-light .bg-rose-600 {
+    background-color: #e11d48 !important;
 }
 
 /* Accent readability in Light Mode */
@@ -113,17 +119,26 @@ html.theme-light body,
 }
 
 .theme-light .text-rose-400,
-.theme-light .text-rose-300 {
+.theme-light .text-rose-300,
+.theme-light .text-rose-200 {
     color: #be123c !important;
 }
 
+.theme-light .text-blue-200,
+.theme-light .text-blue-300 {
+    color: #1d4ed8 !important;
+}
+
+.theme-light .bg-emerald-950\/20,
 .theme-light .bg-emerald-950\/40,
 .theme-light .bg-emerald-950\/50,
 .theme-light .bg-emerald-950 {
     background-color: #ecfdf5 !important;
 }
 
+.theme-light .bg-rose-950\/20,
 .theme-light .bg-rose-950\/30,
+.theme-light .bg-rose-950\/40,
 .theme-light .bg-rose-950 {
     background-color: #fff1f2 !important;
 }
@@ -140,9 +155,14 @@ html.theme-light body,
     color: #94a3b8 !important;
 }
 
+/* Prevent unintended horizontal overflow & smooth mobile touch */
+html, body {
+    overflow-x: clip;
+}
+
 /* Mobile App Utilities & Safe Area Support */
 .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom, 0.5rem);
+    padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));
 }
 
 .no-scrollbar::-webkit-scrollbar {

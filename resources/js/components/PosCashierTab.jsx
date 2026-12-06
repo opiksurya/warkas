@@ -237,50 +237,54 @@ export default function PosCashierTab({ products, categories, customers, setting
                     cart.map((item) => (
                         <div
                             key={item.product_id}
-                            className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2"
+                            className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2"
                         >
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                    <p className="font-semibold text-xs sm:text-sm text-white truncate">{item.name}</p>
-                                    {item.is_wholesale && (
-                                        <span className="px-1.5 py-0.5 text-[10px] bg-amber-500/20 text-amber-300 rounded font-semibold">
-                                            GROSIR
-                                        </span>
-                                    )}
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <p className="font-semibold text-xs sm:text-sm text-white leading-snug">
+                                            {item.name}
+                                        </p>
+                                        {item.is_wholesale && (
+                                            <span className="px-1.5 py-0.5 text-[10px] bg-amber-500/20 text-amber-300 rounded font-semibold shrink-0">
+                                                GROSIR
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 mt-0.5">
+                                        {formatRp(item.unit_price)} / {item.base_unit}
+                                    </p>
                                 </div>
-                                <p className="text-xs text-slate-400">
-                                    {formatRp(item.unit_price)} / {item.base_unit}
-                                </p>
-                            </div>
-
-                            <div className="flex items-center gap-1.5">
-                                <button
-                                    type="button"
-                                    onClick={() => updateCartQty(item.product_id, item.qty - 1)}
-                                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
-                                >
-                                    <Minus className="w-3.5 h-3.5" />
-                                </button>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    value={item.qty}
-                                    onChange={(e) => updateCartQty(item.product_id, Number(e.target.value))}
-                                    className="w-12 text-center py-1 bg-slate-900 border border-slate-700 rounded-lg text-xs sm:text-sm font-bold text-white"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => updateCartQty(item.product_id, item.qty + 1)}
-                                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
-                                >
-                                    <Plus className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-
-                            <div className="text-right min-w-[82px]">
-                                <p className="font-bold text-xs sm:text-sm text-emerald-400">
+                                <p className="font-bold text-xs sm:text-sm text-emerald-400 whitespace-nowrap shrink-0">
                                     {formatRp(item.qty * item.unit_price)}
                                 </p>
+                            </div>
+
+                            <div className="flex items-center justify-between pt-1 border-t border-slate-800/70">
+                                <span className="text-[11px] text-slate-400">Jumlah</span>
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => updateCartQty(item.product_id, item.qty - 1)}
+                                        className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
+                                    >
+                                        <Minus className="w-3.5 h-3.5" />
+                                    </button>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={item.qty}
+                                        onChange={(e) => updateCartQty(item.product_id, Number(e.target.value))}
+                                        className="w-14 text-center py-1 bg-slate-900 border border-slate-700 rounded-lg text-xs sm:text-sm font-bold text-white"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => updateCartQty(item.product_id, item.qty + 1)}
+                                        className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
+                                    >
+                                        <Plus className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ))
@@ -463,16 +467,16 @@ export default function PosCashierTab({ products, categories, customers, setting
             <div className="lg:col-span-7 space-y-3.5">
                 {/* Bar Scan Barcode Cepat */}
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-lg">
-                    <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
-                        <div className="relative flex-1">
+                    <form onSubmit={handleBarcodeSubmit} className="flex gap-1.5 sm:gap-2">
+                        <div className="relative flex-1 min-w-0">
                             <Barcode className="w-5 h-5 text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2" />
                             <input
                                 ref={barcodeInputRef}
                                 type="text"
                                 value={barcodeInput}
                                 onChange={(e) => setBarcodeInput(e.target.value)}
-                                placeholder="Scan Barcode / Ketik Kode..."
-                                className="w-full pl-10 pr-3 py-2.5 sm:py-3 bg-slate-950 border border-emerald-500/40 rounded-xl text-white font-mono text-xs sm:text-sm focus:outline-none focus:border-emerald-400"
+                                placeholder="Scan Barcode / Ketik..."
+                                className="w-full pl-10 pr-2.5 py-2.5 sm:py-3 bg-slate-950 border border-emerald-500/40 rounded-xl text-white font-mono text-xs sm:text-sm focus:outline-none focus:border-emerald-400"
                             />
                         </div>
                         <button
@@ -486,7 +490,7 @@ export default function PosCashierTab({ products, categories, customers, setting
                         </button>
                         <button
                             type="submit"
-                            className="px-4 py-2.5 sm:py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs sm:text-sm transition shrink-0 cursor-pointer"
+                            className="px-3.5 sm:px-4 py-2.5 sm:py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs sm:text-sm transition shrink-0 cursor-pointer"
                         >
                             + Scan
                         </button>
@@ -565,7 +569,7 @@ export default function PosCashierTab({ products, categories, customers, setting
                     </div>
 
                     {/* Grid Kartu Produk (2 Kolom di HP, 3 Kolom di Tablet/Desktop) */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
                         {filteredProducts.map((p) => {
                             const isLowStock = p.stock <= p.min_stock_alert;
                             const inCartQty = getCartQtyForProduct(p.id);
@@ -575,21 +579,15 @@ export default function PosCashierTab({ products, categories, customers, setting
                                     key={p.id}
                                     type="button"
                                     onClick={() => addToCart(p, 1)}
-                                    className={`relative text-left p-3 rounded-2xl bg-slate-950/90 hover:bg-slate-800/80 border transition flex flex-col justify-between group cursor-pointer active:scale-[0.98] ${
+                                    className={`relative text-left p-3 rounded-2xl bg-slate-950/90 hover:bg-slate-800/80 border transition flex flex-col justify-between group cursor-pointer active:scale-[0.98] min-w-0 ${
                                         inCartQty > 0
                                             ? 'border-emerald-500 ring-1 ring-emerald-500/30'
                                             : 'border-slate-800 hover:border-emerald-500/50'
                                     }`}
                                 >
-                                    {inCartQty > 0 && (
-                                        <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold text-[11px] shadow-md">
-                                            {inCartQty}x
-                                        </span>
-                                    )}
-
-                                    <div>
+                                    <div className="min-w-0">
                                         <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-slate-400">
-                                            <span className="truncate">{p.barcode}</span>
+                                            <span className="truncate min-w-0">{p.barcode}</span>
                                             <span
                                                 className={`px-1.5 py-0.5 rounded font-sans font-semibold shrink-0 ${
                                                     isLowStock
@@ -604,13 +602,20 @@ export default function PosCashierTab({ products, categories, customers, setting
                                             {p.name}
                                         </h4>
                                     </div>
-                                    <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5">
-                                        <span className="text-emerald-400 font-extrabold text-xs sm:text-sm">
-                                            {formatRp(p.selling_price)}
-                                        </span>
-                                        {p.wholesale_min_qty && p.wholesale_price && (
-                                            <span className="text-[10px] text-amber-300 font-medium">
-                                                Grosir ≥{p.wholesale_min_qty}: {formatRp(p.wholesale_price)}
+                                    <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-end justify-between gap-1">
+                                        <div className="min-w-0">
+                                            <span className="text-emerald-400 font-extrabold text-xs sm:text-sm block truncate">
+                                                {formatRp(p.selling_price)}
+                                            </span>
+                                            {p.wholesale_min_qty && p.wholesale_price && (
+                                                <span className="text-[10px] text-amber-300 font-medium block truncate">
+                                                    ≥{p.wholesale_min_qty}: {formatRp(p.wholesale_price)}
+                                                </span>
+                                            )}
+                                        </div>
+                                        {inCartQty > 0 && (
+                                            <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold text-[11px] shrink-0">
+                                                {inCartQty}x
                                             </span>
                                         )}
                                     </div>
@@ -643,27 +648,29 @@ export default function PosCashierTab({ products, categories, customers, setting
                 </div>
             </div>
 
-            {/* FLOATING MOBILE CART BAR (Tampil di HP tepat di atas Bottom Navbar saat ada item di keranjang) */}
+            {/* FLOATING MOBILE CART BAR (Aman di atas Bottom Navbar & iOS Home Indicator) */}
             {cart.length > 0 && (
-                <div className="lg:hidden fixed bottom-[68px] inset-x-3 z-30">
+                <div className="lg:hidden fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] md:bottom-4 inset-x-3 z-30">
                     <button
                         type="button"
                         onClick={() => setShowMobileCartSheet(true)}
-                        className="w-full p-3.5 rounded-2xl bg-emerald-600 text-white shadow-2xl shadow-emerald-950 flex items-center justify-between cursor-pointer active:scale-[0.99]"
+                        className="w-full p-3 rounded-2xl bg-emerald-600 text-white shadow-2xl shadow-emerald-950/70 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99]"
                     >
-                        <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-extrabold text-xs">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-extrabold text-xs shrink-0">
                                 {totalCartItems}
                             </div>
-                            <div className="text-left">
-                                <span className="text-[11px] text-emerald-100 block leading-none">
-                                    Total Keranjang ({cart.length} Jenis)
+                            <div className="text-left min-w-0">
+                                <span className="text-[11px] text-emerald-100 block leading-none truncate">
+                                    Keranjang ({cart.length} Jenis)
                                 </span>
-                                <span className="text-base font-extrabold">{formatRp(grandTotal)}</span>
+                                <span className="text-sm sm:text-base font-extrabold block truncate mt-0.5">
+                                    {formatRp(grandTotal)}
+                                </span>
                             </div>
                         </div>
-                        <div className="flex items-center gap-1.5 font-bold text-xs bg-white text-emerald-900 px-3.5 py-2 rounded-xl">
-                            <span>Bayar / Bon</span>
+                        <div className="flex items-center gap-1 font-bold text-xs bg-white text-emerald-900 px-3 py-2 rounded-xl shrink-0">
+                            <span>Bayar</span>
                             <ChevronUp className="w-4 h-4" />
                         </div>
                     </button>
@@ -673,7 +680,7 @@ export default function PosCashierTab({ products, categories, customers, setting
             {/* MOBILE SLIDE-UP BOTTOM SHEET DRAWER UNTUK KERANJANG & PEMBAYARAN */}
             {showMobileCartSheet && (
                 <div className="lg:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex flex-col justify-end">
-                    <div className="bg-slate-900 border-t border-slate-700 rounded-t-3xl p-4 max-h-[88vh] overflow-y-auto space-y-3 animate-in slide-in-from-bottom">
+                    <div className="bg-slate-900 border-t border-slate-700 rounded-t-3xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] max-h-[90vh] overflow-y-auto space-y-3">
                         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                             <div className="flex items-center gap-2">
                                 <ShoppingBag className="w-5 h-5 text-emerald-400" />
@@ -718,7 +725,7 @@ export default function PosCashierTab({ products, categories, customers, setting
             {/* MODAL STRUK DIGITAL & KIRIM WHATSAPP SETELAH CHECKOUT */}
             {completedCheckout && (
                 <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-                    <div className="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+                    <div className="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-emerald-400">
                                 <CheckCircle2 className="w-6 h-6" />

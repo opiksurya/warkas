@@ -171,27 +171,27 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
         Number(costPrice) > 0 ? ((profitPerUnit / Number(costPrice)) * 100).toFixed(1) : '0.0';
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
             {/* KIRI: Form Scan Input Stok & Kalkulator Markup */}
-            <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                    <div>
-                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                            <Barcode className="w-5 h-5 text-emerald-400" />
-                            Scan Input Stok & Kalkulator Markup Harga
+            <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3.5">
+                    <div className="min-w-0">
+                        <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <Barcode className="w-5 h-5 text-emerald-400 shrink-0" />
+                            <span>Scan Input Stok & Kalkulator Markup</span>
                         </h2>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                            Terintegrasi dengan database <code className="text-emerald-300">ariph007/api-product-indonesia</code>
+                        <p className="text-xs text-slate-400 mt-0.5 truncate">
+                            Terintegrasi database <code className="text-emerald-300">ariph007/api-product-indonesia</code>
                         </p>
                     </div>
                 </div>
 
                 {/* Bar Scan Barcode */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-3">
+                <div className="p-3.5 sm:p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-3">
                     <label className="text-xs font-semibold text-emerald-300 block">
-                        1. Scan Barcode Barang (Tekan Enter atau Klik Cari Barcode)
+                        1. Scan Barcode Barang (Tekan Enter / Kamera / Cek)
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex gap-1.5 sm:gap-2">
                         <input
                             ref={barcodeRef}
                             type="text"
@@ -203,13 +203,13 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                                     handleBarcodeLookup(barcode);
                                 }
                             }}
-                            placeholder="Scan atau ketik barcode (contoh: 8998866200318)..."
-                            className="flex-1 px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl font-mono text-sm text-white focus:outline-none focus:border-emerald-400"
+                            placeholder="Scan / ketik barcode..."
+                            className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl font-mono text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400"
                         />
                         <button
                             type="button"
                             onClick={() => setShowCamera(true)}
-                            className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-semibold rounded-xl text-sm cursor-pointer flex items-center gap-1.5"
+                            className="px-3 sm:px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 shrink-0"
                             aria-label="Scan pakai kamera"
                         >
                             <Camera className="w-4 h-4" />
@@ -219,9 +219,9 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                             type="button"
                             onClick={() => handleBarcodeLookup(barcode)}
                             disabled={isLookingUp}
-                            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm cursor-pointer"
+                            className="px-3.5 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-xs sm:text-sm cursor-pointer shrink-0"
                         >
-                            {isLookingUp ? 'Mencari...' : 'Cek Barcode'}
+                            {isLookingUp ? '...' : 'Cek'}
                         </button>
                     </div>
 
@@ -239,7 +239,7 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
 
                     {lookupResult && (
                         <div
-                            className={`p-3 rounded-xl text-xs flex items-start justify-between gap-2 ${
+                            className={`p-3 rounded-xl text-xs flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 ${
                                 lookupResult.exists_in_store
                                     ? 'bg-blue-500/15 border border-blue-500/40 text-blue-200'
                                     : 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-200'
@@ -522,15 +522,15 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
             </div>
 
             {/* KANAN: Katalog Referensi API Produk Indonesia (Klik untuk Simulasi Scan) */}
-            <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <div>
-                        <h3 className="font-bold text-base text-white flex items-center gap-2">
-                            <Database className="w-4 h-4 text-amber-400" />
-                            Database API Produk Indonesia ({catalogCount} Item)
+                    <div className="min-w-0">
+                        <h3 className="font-bold text-sm sm:text-base text-white flex items-center gap-2">
+                            <Database className="w-4 h-4 text-amber-400 shrink-0" />
+                            <span className="truncate">Database Produk Indonesia ({catalogCount})</span>
                         </h3>
-                        <p className="text-xs text-slate-400">
-                            Klik salah satu produk di bawah untuk simulasi scan barcode otomatis
+                        <p className="text-xs text-slate-400 mt-0.5">
+                            Tap produk di bawah untuk simulasi scan barcode otomatis
                         </p>
                     </div>
                 </div>
@@ -541,33 +541,35 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                         type="text"
                         value={catalogSearch}
                         onChange={(e) => handleSearchCatalog(e.target.value)}
-                        placeholder="Cari di katalog produk Indonesia (Indomie, Aqua, Unilever, Rokok)..."
+                        placeholder="Cari di katalog (Indomie, Aqua, Unilever, Rokok)..."
                         className="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
                     />
                 </div>
 
-                <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
                     {catalogResults.map((item) => (
                         <div
                             key={item.barcode}
                             onClick={() => handleBarcodeLookup(item.barcode)}
-                            className="p-3 rounded-xl bg-slate-950 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/40 transition flex items-center justify-between gap-3 cursor-pointer"
+                            className="p-3 rounded-xl bg-slate-950 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/40 transition flex items-center justify-between gap-2.5 cursor-pointer"
                         >
-                            <div>
-                                <div className="flex items-center gap-2">
-                                    <span className="font-mono text-xs text-emerald-400 font-semibold">
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-mono text-[11px] text-emerald-400 font-semibold">
                                         {item.barcode}
                                     </span>
-                                    <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 truncate max-w-[140px]">
                                         {item.category}
                                     </span>
                                 </div>
-                                <p className="text-sm font-semibold text-white mt-1">{item.name}</p>
-                                <p className="text-xs text-slate-400">
-                                    Estimasi HPP: {formatRp(item.reference_price)} / {item.unit}
+                                <p className="text-xs sm:text-sm font-semibold text-white mt-1 line-clamp-2 leading-snug">
+                                    {item.name}
+                                </p>
+                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                    Est. HPP: {formatRp(item.reference_price)} / {item.unit}
                                 </p>
                             </div>
-                            <span className="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-semibold shrink-0">
+                            <span className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-bold shrink-0">
                                 Scan →
                             </span>
                         </div>

@@ -168,13 +168,13 @@ export default function InventoryStockTab({
                     </p>
                 </div>
                 {canManage && (
-                    <div className="grid grid-cols-3 sm:flex items-center gap-2">
+                    <div className="grid grid-cols-2 sm:flex items-center gap-2">
                         <button
                             type="button"
                             onClick={onGoToScanTab}
-                            className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
+                            className="col-span-2 sm:col-span-1 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
                         >
-                            <Barcode className="w-4 h-4" /> + Scan Barang
+                            <Barcode className="w-4 h-4" /> + Scan Barang Baru
                         </button>
                         <button
                             type="button"
@@ -561,7 +561,7 @@ export default function InventoryStockTab({
                 <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
                     <form
                         onSubmit={handleSaveQuickRestock}
-                        className="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl"
+                        className="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl"
                     >
                         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                             <div>
@@ -692,7 +692,7 @@ export default function InventoryStockTab({
             {/* MODAL KONFIRMASI HAPUS PRODUK */}
             {deleteTarget && (
                 <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-                    <div className="bg-slate-900 border border-rose-500/40 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+                    <div className="bg-slate-900 border border-rose-500/40 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 space-y-4 shadow-2xl">
                         <div className="flex items-start gap-3">
                             <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
                                 <Trash2 className="w-5 h-5" />

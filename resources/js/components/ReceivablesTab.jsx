@@ -316,7 +316,7 @@ export default function ReceivablesTab({ receivableSales, recentSales, onRefresh
                 <div className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
                     <form
                         onSubmit={handlePayReceivable}
-                        className="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4"
+                        className="bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 max-h-[90vh] overflow-y-auto space-y-4"
                     >
                         <h3 className="text-base sm:text-lg font-bold text-white">
                             Pelunasan / Cicilan {payingSale.invoice_number}
