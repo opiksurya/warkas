@@ -4,6 +4,7 @@ import {
     AlertTriangle, ArrowRight, Save, Printer, Plus, Minus, RefreshCw, Eye, Filter, Camera
 } from 'lucide-react';
 import { formatRp, apiFetch, matchesBarcode } from '../utils/format';
+import { playScanBeep, unlockScanAudio } from '../utils/sound';
 import CameraScanner from './CameraScanner';
 
 export default function StockOpnameTab({ products, categories, stockOpnames = [], onRefresh, notify }) {
@@ -120,6 +121,7 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
 
     const handleBarcodeScanOpname = (e) => {
         e.preventDefault();
+        unlockScanAudio();
         const code = scanBarcodeInput.trim();
         if (!code) return;
 
@@ -128,8 +130,10 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
         if (found) {
             setSearch(found.barcode);
             setScanBarcodeInput('');
+            playScanBeep(true);
             notify(`Produk ditemukan: ${found.name} (Stok Lama: ${found.system_stock} ${found.base_unit})`);
         } else {
+            playScanBeep(false);
             notify(`Barcode "${code}" tidak ditemukan di daftar produk toko`, 'error');
         }
     };
@@ -371,7 +375,10 @@ export default function StockOpnameTab({ products, categories, stockOpnames = []
                                 <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
                                     <button
                                         type="button"
-                                        onClick={() => setShowCamera(true)}
+                                        onClick={() => {
+                                            unlockScanAudio();
+                                            setShowCamera(true);
+                                        }}
                                         className="w-full sm:w-auto px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer flex items-center justify-center gap-1.5"
                                         aria-label="Scan pakai kamera"
                                     >

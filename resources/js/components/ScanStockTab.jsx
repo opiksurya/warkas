@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Barcode, Database, Calculator, Save, Sparkles, CheckCircle2, Info, Search, Camera, Trash2 } from 'lucide-react';
 import { formatRp, calculateSellingPrice, apiFetch } from '../utils/format';
+import { playScanBeep, unlockScanAudio } from '../utils/sound';
 import CameraScanner from './CameraScanner';
 
 export default function ScanStockTab({ categories, suppliers, catalogSamples, catalogCount, onProductSaved, notify }) {
@@ -60,10 +61,11 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
         setSellingPrice(computed);
     };
 
-    const handleBarcodeLookup = async (codeToLookup) => {
+    const handleBarcodeLookup = async (codeToLookup, { silent = false } = {}) => {
         const targetCode = (codeToLookup ?? barcode).trim();
         if (!targetCode) return;
 
+        unlockScanAudio();
         setConfirmingDelete(false);
         setBarcode(targetCode);
         setIsLookingUp(true);
@@ -86,6 +88,7 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                 setWholesaleMinQty(p.wholesale_min_qty || '');
                 setWholesalePrice(p.wholesale_price || '');
                 setStockMode('add');
+                if (!silent) playScanBeep(true);
                 notify(`Produk ditemukan di stok toko: ${p.name}`);
             } else if (res.catalog) {
                 const c = res.catalog;
@@ -103,9 +106,11 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                 const refCost = Number(c.reference_price || 0);
                 setCostPrice(refCost);
                 recomputeSelling(refCost, markupType, markupValue, autoRound);
+                if (!silent) playScanBeep(Boolean(c.name));
                 notify(res.message);
             }
         } catch (err) {
+            if (!silent) playScanBeep(false);
             notify(err.message, 'error');
         } finally {
             setIsLookingUp(false);
@@ -209,7 +214,10 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
-                                onClick={() => setShowCamera(true)}
+                                onClick={() => {
+                                    unlockScanAudio();
+                                    setShowCamera(true);
+                                }}
                                 className="w-full px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1.5"
                                 aria-label="Scan pakai kamera"
                             >
@@ -234,7 +242,7 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
                         title="Scan Barcode Produk (Kamera)"
                         hint="Kamera menutup otomatis setelah barcode terbaca"
                         onDetected={(code) => {
-                            handleBarcodeLookup(code);
+                            handleBarcodeLookup(code, { silent: true });
                             return { ok: true, text: 'Barcode terbaca, mencari data produk...' };
                         }}
                     />

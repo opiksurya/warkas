@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Zap, ZapOff, Camera, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { X, Zap, ZapOff, Camera, CheckCircle2, AlertTriangle, Volume2, VolumeX } from 'lucide-react';
 import { normalizeBarcode } from '../utils/format';
+import {
+    playScanBeep,
+    unlockScanAudio,
+    isScanSoundEnabled,
+    setScanSoundEnabled,
+} from '../utils/sound';
 
 /**
  * Pemindai barcode lewat kamera HP (BarcodeDetector native, fallback ZXing WASM).
@@ -62,30 +68,6 @@ async function createDetector() {
     return detectorPromise;
 }
 
-let audioCtx = null;
-function beep(ok = true) {
-    try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'square';
-        osc.frequency.value = ok ? 1850 : 320;
-        gain.gain.value = 0.08;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + (ok ? 0.08 : 0.25));
-    } catch {
-        // abaikan
-    }
-    try {
-        navigator.vibrate?.(ok ? 50 : [80, 60, 80]);
-    } catch {
-        // abaikan
-    }
-}
-
 export default function CameraScanner({ open, onClose, onDetected, continuous = true, title = 'Scan Barcode', hint, footer }) {
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
@@ -97,9 +79,20 @@ export default function CameraScanner({ open, onClose, onDetected, continuous = 
     const [errorMsg, setErrorMsg] = useState('');
     const [torchSupported, setTorchSupported] = useState(false);
     const [torchOn, setTorchOn] = useState(false);
+    const [soundOn, setSoundOn] = useState(() => isScanSoundEnabled());
     const [lastResult, setLastResult] = useState(null); // { ok, text, code, key }
     const [scanCount, setScanCount] = useState(0);
     const [flash, setFlash] = useState(null); // 'ok' | 'bad' | null
+
+    const toggleSound = () => {
+        const next = !soundOn;
+        setSoundOn(next);
+        setScanSoundEnabled(next);
+        if (next) {
+            unlockScanAudio();
+            playScanBeep(true);
+        }
+    };
 
     useEffect(() => {
         onDetectedRef.current = onDetected;
@@ -143,7 +136,7 @@ export default function CameraScanner({ open, onClose, onDetected, continuous = 
                 result = { ok: false, text: e.message };
             }
             const ok = result?.ok !== false;
-            beep(ok);
+            playScanBeep(ok);
             setLastResult({ ok, text: result?.text || code, code, key: now });
             setFlash(ok ? 'ok' : 'bad');
             clearTimeout(flashTimer);
@@ -153,7 +146,7 @@ export default function CameraScanner({ open, onClose, onDetected, continuous = 
             if (!continuous && ok) {
                 cancelled = true;
                 stopStream();
-                setTimeout(() => onClose?.(), 150);
+                setTimeout(() => onClose?.(), 220);
             }
         };
 
@@ -319,6 +312,17 @@ export default function CameraScanner({ open, onClose, onDetected, continuous = 
                     </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onClick={toggleSound}
+                        className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                            soundOn ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'
+                        }`}
+                        aria-label={soundOn ? 'Matikan suara beep' : 'Nyalakan suara beep'}
+                        title={soundOn ? 'Suara beep aktif (klik untuk matikan)' : 'Suara beep mati (klik untuk nyalakan)'}
+                    >
+                        {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                    </button>
                     {torchSupported && (
                         <button
                             type="button"

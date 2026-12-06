@@ -6,7 +6,7 @@
  * TIDAK pernah di-cache: isinya data toko milik user yang sedang login, dan
  * di HP yang dipakai bergantian data satu toko tidak boleh muncul ke yang lain.
  */
-const VERSION = 'warkas-v2';
+const VERSION = 'warkas-v3';
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [

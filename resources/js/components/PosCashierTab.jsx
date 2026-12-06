@@ -4,6 +4,7 @@ import {
     CheckCircle2, CreditCard, Wallet, QrCode, FileText, UserPlus, Sparkles, ExternalLink, ShoppingBag, X, ChevronUp, Camera
 } from 'lucide-react';
 import { formatRp, apiFetch, matchesBarcode } from '../utils/format';
+import { playScanBeep, unlockScanAudio } from '../utils/sound';
 import CameraScanner from './CameraScanner';
 
 export default function PosCashierTab({ products, categories, customers, settings, onCheckoutSuccess, notify }) {
@@ -112,6 +113,7 @@ export default function PosCashierTab({ products, categories, customers, setting
 
     const handleBarcodeSubmit = (e) => {
         e.preventDefault();
+        unlockScanAudio();
         const code = barcodeInput.trim();
         if (!code) return;
 
@@ -120,8 +122,10 @@ export default function PosCashierTab({ products, categories, customers, setting
         if (found) {
             addToCart(found, 1);
             setBarcodeInput('');
+            playScanBeep(true);
             notify(`+1 ${found.name} masuk keranjang`);
         } else {
+            playScanBeep(false);
             notify(`Barcode "${code}" belum ada di stok toko. Silakan scan di menu "Scan+"`, 'error');
         }
     };
@@ -482,7 +486,10 @@ export default function PosCashierTab({ products, categories, customers, setting
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
-                                onClick={() => setShowCamera(true)}
+                                onClick={() => {
+                                    unlockScanAudio();
+                                    setShowCamera(true);
+                                }}
                                 className="w-full px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
                                 aria-label="Scan pakai kamera"
                             >
