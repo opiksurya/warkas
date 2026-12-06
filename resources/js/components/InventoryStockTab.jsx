@@ -19,6 +19,7 @@ export default function InventoryStockTab({
     const [search, setSearch] = useState('');
     const [filterCategory, setFilterCategory] = useState('ALL');
     const [filterStockStatus, setFilterStockStatus] = useState('ALL'); // ALL, LOW, OUT, SAFE
+    const [selectedIds, setSelectedIds] = useState([]);
 
     // Modal Quick Restock / Edit Barang
     const [editingProduct, setEditingProduct] = useState(null);
@@ -28,6 +29,10 @@ export default function InventoryStockTab({
     const [markupType, setMarkupType] = useState('percentage');
     const [markupValue, setMarkupValue] = useState(15);
     const [sellingPrice, setSellingPrice] = useState(0);
+
+    // Modal Konfirmasi Hapus (tunggal atau masal)
+    const [deleteTarget, setDeleteTarget] = useState(null); // { mode: 'single', product } | { mode: 'bulk', ids }
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // Kalkulasi Ringkasan Aset Inventaris
     const totalSku = products.length;
@@ -63,6 +68,18 @@ export default function InventoryStockTab({
 
         return matchCat && matchSearch && matchStatus;
     });
+
+    const toggleSelectRow = (id) => {
+        setSelectedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
+    };
+
+    const toggleSelectAll = () => {
+        if (filteredProducts.length > 0 && selectedIds.length === filteredProducts.length) {
+            setSelectedIds([]);
+        } else {
+            setSelectedIds(filteredProducts.map((p) => p.id));
+        }
+    };
 
     const openQuickRestock = (product) => {
         setEditingProduct(product);
@@ -106,16 +123,34 @@ export default function InventoryStockTab({
         }
     };
 
-    const handleDeleteProduct = async (product) => {
-        if (!window.confirm(`Hapus produk "${product.name}" dari inventaris?`)) return;
+    const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
         try {
-            const res = await apiFetch(`/api/pos/products/${product.id}`, {
-                method: 'DELETE',
-            });
-            notify(res.message);
+            if (deleteTarget.mode === 'single') {
+                const product = deleteTarget.product;
+                const res = await apiFetch(`/api/pos/products/${product.id}`, {
+                    method: 'DELETE',
+                });
+                notify(res.message);
+                setSelectedIds((prev) => prev.filter((id) => id !== product.id));
+                if (editingProduct?.id === product.id) {
+                    setEditingProduct(null);
+                }
+            } else {
+                const res = await apiFetch('/api/pos/products/bulk-delete', {
+                    method: 'POST',
+                    body: JSON.stringify({ product_ids: deleteTarget.ids }),
+                });
+                notify(res.message);
+                setSelectedIds([]);
+            }
+            setDeleteTarget(null);
             onRefresh();
         } catch (err) {
             notify(err.message, 'error');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -129,33 +164,33 @@ export default function InventoryStockTab({
                         Stok & Inventaris Barang
                     </h2>
                     <p className="text-xs text-slate-400 mt-0.5">
-                        Pantau sisa stok real-time, nilai aset modal (HPP), dan restock cepat
+                        Pantau sisa stok real-time, nilai aset modal (HPP), restock, dan hapus stok barang
                     </p>
                 </div>
                 {canManage && (
-                <div className="grid grid-cols-3 sm:flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={onGoToScanTab}
-                        className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
-                    >
-                        <Barcode className="w-4 h-4" /> + Scan Barang
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onGoToStockOpname}
-                        className="px-3.5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
-                    >
-                        <ClipboardCheck className="w-4 h-4" /> Stok Opname
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onGoToBulkEdit}
-                        className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 border border-slate-700 cursor-pointer"
-                    >
-                        <Layers className="w-4 h-4 text-amber-400" /> Edit Masal
-                    </button>
-                </div>
+                    <div className="grid grid-cols-3 sm:flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={onGoToScanTab}
+                            className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
+                        >
+                            <Barcode className="w-4 h-4" /> + Scan Barang
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onGoToStockOpname}
+                            className="px-3.5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
+                        >
+                            <ClipboardCheck className="w-4 h-4" /> Stok Opname
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onGoToBulkEdit}
+                            className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 border border-slate-700 cursor-pointer"
+                        >
+                            <Layers className="w-4 h-4 text-amber-400" /> Edit Masal
+                        </button>
+                    </div>
                 )}
             </div>
 
@@ -247,8 +282,47 @@ export default function InventoryStockTab({
                     </select>
                 </div>
 
+                {/* Bar Hapus Masal jika ada produk yang dicentang */}
+                {canManage && selectedIds.length > 0 && (
+                    <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 flex items-center justify-between gap-3">
+                        <span className="text-xs font-semibold text-rose-200">
+                            {selectedIds.length} produk dipilih
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedIds([])}
+                                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold cursor-pointer"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setDeleteTarget({ mode: 'bulk', ids: selectedIds })}
+                                className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Trash2 className="w-3.5 h-3.5" /> Hapus Terpilih ({selectedIds.length})
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {/* TAMPILAN KARTU KHUSUS MOBILE (HP) */}
                 <div className="md:hidden space-y-3">
+                    {canManage && filteredProducts.length > 0 && (
+                        <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+                            <label className="inline-flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={selectedIds.length === filteredProducts.length}
+                                    onChange={toggleSelectAll}
+                                    className="rounded text-emerald-500 w-4 h-4"
+                                />
+                                <span>Pilih Semua ({filteredProducts.length})</span>
+                            </label>
+                        </div>
+                    )}
+
                     {filteredProducts.map((p) => {
                         const isLow = Number(p.stock) <= Number(p.min_stock_alert || 5);
                         const isOut = Number(p.stock) <= 0;
@@ -260,16 +334,26 @@ export default function InventoryStockTab({
                                 className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3"
                             >
                                 <div className="flex items-start justify-between gap-2">
-                                    <div>
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            <span className="font-mono text-xs text-emerald-400 font-semibold">
-                                                {p.barcode}
-                                            </span>
-                                            <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">
-                                                {p.category?.name || 'Umum'}
-                                            </span>
+                                    <div className="flex items-start gap-2.5 min-w-0">
+                                        {canManage && (
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedIds.includes(p.id)}
+                                                onChange={() => toggleSelectRow(p.id)}
+                                                className="rounded text-emerald-500 w-4 h-4 mt-1 shrink-0"
+                                            />
+                                        )}
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="font-mono text-xs text-emerald-400 font-semibold">
+                                                    {p.barcode}
+                                                </span>
+                                                <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">
+                                                    {p.category?.name || 'Umum'}
+                                                </span>
+                                            </div>
+                                            <h4 className="font-bold text-sm text-white mt-1">{p.name}</h4>
                                         </div>
-                                        <h4 className="font-bold text-sm text-white mt-1">{p.name}</h4>
                                     </div>
                                     <span
                                         className={`px-2.5 py-1 rounded-full font-extrabold text-xs shrink-0 ${
@@ -305,27 +389,27 @@ export default function InventoryStockTab({
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-between pt-1">
+                                <div className="flex items-center justify-between gap-2 pt-1">
                                     <span className="text-[11px] text-slate-400">
                                         Laba/unit: <strong className="text-emerald-400">+{formatRp(unitProfit)}</strong>
                                     </span>
                                     {canManage && (
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => openQuickRestock(p)}
-                                            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
-                                        >
-                                            <PlusCircle className="w-3.5 h-3.5" /> Restock / Harga
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleDeleteProduct(p)}
-                                            className="p-2 bg-slate-800 text-rose-400 rounded-xl cursor-pointer"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => openQuickRestock(p)}
+                                                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                                <PlusCircle className="w-3.5 h-3.5" /> Restock
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteTarget({ mode: 'single', product: p })}
+                                                className="px-3 py-2 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" /> Hapus
+                                            </button>
+                                        </div>
                                     )}
                                 </div>
                             </div>
@@ -338,6 +422,19 @@ export default function InventoryStockTab({
                     <table className="w-full text-left border-collapse text-xs">
                         <thead>
                             <tr className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                                {canManage && (
+                                    <th className="p-3.5 w-10">
+                                        <input
+                                            type="checkbox"
+                                            checked={
+                                                filteredProducts.length > 0 &&
+                                                selectedIds.length === filteredProducts.length
+                                            }
+                                            onChange={toggleSelectAll}
+                                            className="rounded text-emerald-500"
+                                        />
+                                    </th>
+                                )}
                                 <th className="p-3.5">Barcode & Nama Barang</th>
                                 <th className="p-3.5">Kategori & Supplier</th>
                                 <th className="p-3.5 text-center">Sisa Stok Gudang</th>
@@ -345,7 +442,7 @@ export default function InventoryStockTab({
                                 <th className="p-3.5">Markup</th>
                                 <th className="p-3.5">Harga Jual & Grosir</th>
                                 <th className="p-3.5">Nilai Aset (Stok×HPP)</th>
-                                <th className="p-3.5 text-right">Aksi Cepat</th>
+                                {canManage && <th className="p-3.5 text-right">Aksi Cepat</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/80">
@@ -357,6 +454,16 @@ export default function InventoryStockTab({
 
                                 return (
                                     <tr key={p.id} className="hover:bg-slate-950/60">
+                                        {canManage && (
+                                            <td className="p-3.5">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedIds.includes(p.id)}
+                                                    onChange={() => toggleSelectRow(p.id)}
+                                                    className="rounded text-emerald-500"
+                                                />
+                                            </td>
+                                        )}
                                         <td className="p-3.5">
                                             <div className="flex items-center gap-2">
                                                 <span className="font-mono text-xs text-emerald-400 font-semibold">
@@ -422,25 +529,25 @@ export default function InventoryStockTab({
 
                                         <td className="p-3.5 font-bold text-white">{formatRp(assetValue)}</td>
 
-                                        <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
-                                            {canManage && (<>
-                                            <button
-                                                type="button"
-                                                onClick={() => openQuickRestock(p)}
-                                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                                            >
-                                                <PlusCircle className="w-3.5 h-3.5" /> Restock / Harga
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDeleteProduct(p)}
-                                                className="p-1.5 bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white rounded-lg inline-flex items-center cursor-pointer"
-                                                title="Hapus Barang"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
-                                            </>)}
-                                        </td>
+                                        {canManage && (
+                                            <td className="p-3.5 text-right whitespace-nowrap space-x-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openQuickRestock(p)}
+                                                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                                                >
+                                                    <PlusCircle className="w-3.5 h-3.5" /> Restock / Harga
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDeleteTarget({ mode: 'single', product: p })}
+                                                    className="px-2.5 py-1.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                                                    title="Hapus Barang"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" /> Hapus
+                                                </button>
+                                            </td>
+                                        )}
                                     </tr>
                                 );
                             })}
@@ -520,7 +627,7 @@ export default function InventoryStockTab({
                                                 calculateSellingPrice(costPrice, t, markupValue, true)
                                             );
                                         }}
-                                        className="w-full mt-1 px-2 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white"
+                                        className="w-full mt-1 px-2.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white"
                                     >
                                         <option value="percentage">% Persen</option>
                                         <option value="nominal">Rp Nominal</option>
@@ -554,22 +661,83 @@ export default function InventoryStockTab({
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5 pt-2">
+                        <div className="flex items-center justify-between gap-2.5 pt-2">
                             <button
                                 type="button"
-                                onClick={() => setEditingProduct(null)}
-                                className="py-3 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
+                                onClick={() => setDeleteTarget({ mode: 'single', product: editingProduct })}
+                                className="px-3.5 py-3 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Trash2 className="w-4 h-4" /> Hapus
+                            </button>
+                            <div className="flex items-center gap-2 flex-1 justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => setEditingProduct(null)}
+                                    className="px-4 py-3 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer"
+                                >
+                                    Simpan Perubahan
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {/* MODAL KONFIRMASI HAPUS PRODUK */}
+            {deleteTarget && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+                    <div className="bg-slate-900 border border-rose-500/40 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+                        <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                                <Trash2 className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-bold text-white">
+                                    {deleteTarget.mode === 'single'
+                                        ? 'Hapus Produk dari Stok?'
+                                        : `Hapus ${deleteTarget.ids.length} Produk Terpilih?`}
+                                </h3>
+                                <p className="text-xs text-slate-400 mt-1">
+                                    {deleteTarget.mode === 'single' ? (
+                                        <>
+                                            Produk <strong className="text-white">{deleteTarget.product.name}</strong>{' '}
+                                            (<span className="font-mono">{deleteTarget.product.barcode}</span>, stok:{' '}
+                                            {deleteTarget.product.stock} {deleteTarget.product.base_unit}) akan dihapus permanen dari inventaris toko.
+                                        </>
+                                    ) : (
+                                        <>
+                                            Sebanyak <strong className="text-white">{deleteTarget.ids.length} produk</strong> yang dicentang akan dihapus permanen dari inventaris toko.
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                disabled={isDeleting}
+                                onClick={() => setDeleteTarget(null)}
+                                className="py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold cursor-pointer"
                             >
                                 Batal
                             </button>
                             <button
-                                type="submit"
-                                className="py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold cursor-pointer"
+                                type="button"
+                                disabled={isDeleting}
+                                onClick={confirmDelete}
+                                className="py-3 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold cursor-pointer"
                             >
-                                Simpan Perubahan
+                                {isDeleting ? 'Menghapus...' : 'Ya, Hapus Permanen'}
                             </button>
                         </div>
-                    </form>
+                    </div>
                 </div>
             )}
         </div>

@@ -73,6 +73,9 @@ class MultiTenancyTest extends TestCase
         $this->assertSame('Toko B', $bootB->json('settings.store_name'));
 
         $this->actingAs($ownerB)->deleteJson("/api/pos/products/{$productA}")->assertNotFound();
+        $this->actingAs($ownerB)->postJson('/api/pos/products/bulk-delete', ['product_ids' => [$productA]])
+            ->assertOk()
+            ->assertJsonPath('deleted_count', 0);
         $this->checkoutAs($ownerB, $productA)->assertStatus(422);
         $this->actingAs($ownerB)->postJson('/api/pos/products/bulk-update', [
             'mode' => 'inline',

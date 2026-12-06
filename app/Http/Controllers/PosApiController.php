@@ -242,6 +242,24 @@ class PosApiController extends Controller
     }
 
     /**
+     * Hapus Banyak Produk Sekaligus dari Inventaris (otomatis terbatas pada toko user)
+     */
+    public function bulkDeleteProducts(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'product_ids' => 'required|array|min:1',
+            'product_ids.*' => 'integer',
+        ]);
+
+        $deleted = DB::transaction(fn () => Product::whereIn('id', $data['product_ids'])->delete());
+
+        return response()->json([
+            'message' => "{$deleted} produk berhasil dihapus dari inventaris.",
+            'deleted_count' => $deleted,
+        ]);
+    }
+
+    /**
      * Edit Masal (Bulk Update):
      * 1. Update masal berdasarkan formula Markup (% atau Nominal) untuk ID terpilih
      * 2. Atau simpan perubahan inline spreadsheet (Harga Beli, Markup, Harga Jual, Stok, Supplier) sekaligus

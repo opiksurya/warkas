@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Barcode, Database, Calculator, Save, Sparkles, CheckCircle2, Info, Search, Camera } from 'lucide-react';
+import { Barcode, Database, Calculator, Save, Sparkles, CheckCircle2, Info, Search, Camera, Trash2 } from 'lucide-react';
 import { formatRp, calculateSellingPrice, apiFetch } from '../utils/format';
 import CameraScanner from './CameraScanner';
 
@@ -34,6 +34,26 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
 
     const barcodeRef = useRef(null);
     const [showCamera, setShowCamera] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+    const handleDeleteScannedProduct = async () => {
+        const prod = lookupResult?.product;
+        if (!prod) return;
+        try {
+            const res = await apiFetch(`/api/pos/products/${prod.id}`, { method: 'DELETE' });
+            notify(res.message);
+            setConfirmingDelete(false);
+            setLookupResult(null);
+            setBarcode('');
+            setName('');
+            setCostPrice('');
+            setSellingPrice(0);
+            onProductSaved();
+            barcodeRef.current?.focus();
+        } catch (err) {
+            notify(err.message, 'error');
+        }
+    };
 
     const recomputeSelling = (cPrice, mType, mVal, roundFlag) => {
         const computed = calculateSellingPrice(cPrice, mType, mVal, roundFlag);
@@ -44,6 +64,7 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
         const targetCode = (codeToLookup ?? barcode).trim();
         if (!targetCode) return;
 
+        setConfirmingDelete(false);
         setBarcode(targetCode);
         setIsLookingUp(true);
         try {
@@ -218,19 +239,51 @@ export default function ScanStockTab({ categories, suppliers, catalogSamples, ca
 
                     {lookupResult && (
                         <div
-                            className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
+                            className={`p-3 rounded-xl text-xs flex items-start justify-between gap-2 ${
                                 lookupResult.exists_in_store
                                     ? 'bg-blue-500/15 border border-blue-500/40 text-blue-200'
                                     : 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-200'
                             }`}
                         >
-                            <Info className="w-4 h-4 shrink-0 mt-0.5" />
-                            <div>
-                                <p className="font-semibold">{lookupResult.message}</p>
-                                <p className="text-[11px] opacity-80 mt-0.5">
-                                    Sumber Data: <span className="font-mono">{lookupResult.found_in}</span>
-                                </p>
+                            <div className="flex items-start gap-2">
+                                <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                                <div>
+                                    <p className="font-semibold">{lookupResult.message}</p>
+                                    <p className="text-[11px] opacity-80 mt-0.5">
+                                        Sumber Data: <span className="font-mono">{lookupResult.found_in}</span>
+                                    </p>
+                                </div>
                             </div>
+                            {lookupResult.exists_in_store && lookupResult.product && (
+                                <div className="shrink-0">
+                                    {confirmingDelete ? (
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => setConfirmingDelete(false)}
+                                                className="px-2.5 py-1.5 bg-slate-800 text-slate-200 rounded-lg text-[11px] font-semibold cursor-pointer"
+                                            >
+                                                Batal
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleDeleteScannedProduct}
+                                                className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+                                            >
+                                                Ya, Hapus
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setConfirmingDelete(true)}
+                                            className="px-2.5 py-1.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" /> Hapus Produk
+                                        </button>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

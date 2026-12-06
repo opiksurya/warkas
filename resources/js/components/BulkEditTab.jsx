@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, Save, Search } from 'lucide-react';
+import { Layers, Save, Search, Trash2 } from 'lucide-react';
 import { formatRp, calculateSellingPrice, apiFetch } from '../utils/format';
 
 export default function BulkEditTab({ products, categories, suppliers, onUpdated, notify }) {
@@ -8,6 +8,8 @@ export default function BulkEditTab({ products, categories, suppliers, onUpdated
     const [search, setSearch] = useState('');
     const [filterCategory, setFilterCategory] = useState('ALL');
     const [isSaving, setIsSaving] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState(null); // { mode: 'single', row } | { mode: 'bulk', ids }
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // Panel Aksi Masal (Mass Markup / Mass Price Adjustment)
     const [bulkMarkupType, setBulkMarkupType] = useState('percentage');
@@ -104,6 +106,33 @@ export default function BulkEditTab({ products, categories, suppliers, onUpdated
         }
     };
 
+    const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
+        try {
+            if (deleteTarget.mode === 'single') {
+                const res = await apiFetch(`/api/pos/products/${deleteTarget.row.id}`, {
+                    method: 'DELETE',
+                });
+                notify(res.message);
+                setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget.row.id));
+            } else {
+                const res = await apiFetch('/api/pos/products/bulk-delete', {
+                    method: 'POST',
+                    body: JSON.stringify({ product_ids: deleteTarget.ids }),
+                });
+                notify(res.message);
+                setSelectedIds([]);
+            }
+            setDeleteTarget(null);
+            onUpdated();
+        } catch (err) {
+            notify(err.message, 'error');
+        } finally {
+            setIsDeleting(false);
+        }
+    };
+
     return (
         <div className="space-y-4 sm:space-y-5">
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
@@ -184,14 +213,24 @@ export default function BulkEditTab({ products, categories, suppliers, onUpdated
                             ))}
                         </select>
                     </div>
-                    <div className="col-span-2 md:col-span-1">
+                    <div className="col-span-2 md:col-span-1 flex gap-1.5">
                         <button
                             type="button"
                             onClick={handleApplyBulkFormula}
-                            className="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition cursor-pointer"
+                            className="flex-1 py-2.5 px-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition cursor-pointer"
                         >
                             Terapkan ({selectedIds.length})
                         </button>
+                        {selectedIds.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setDeleteTarget({ mode: 'bulk', ids: selectedIds })}
+                                title={`Hapus ${selectedIds.length} produk terpilih`}
+                                className="py-2.5 px-3 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1 transition cursor-pointer shrink-0"
+                            >
+                                <Trash2 className="w-3.5 h-3.5" /> Hapus
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -248,6 +287,14 @@ export default function BulkEditTab({ products, categories, suppliers, onUpdated
                                             className="w-full mt-0.5 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-white"
                                         />
                                     </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDeleteTarget({ mode: 'single', row })}
+                                        className="p-2 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-xl shrink-0 cursor-pointer"
+                                        title="Hapus Barang"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -326,6 +373,7 @@ export default function BulkEditTab({ products, categories, suppliers, onUpdated
                                 <th className="p-3 w-28">Margin Laba</th>
                                 <th className="p-3 w-24">Stok</th>
                                 <th className="p-3 w-40">Supplier</th>
+                                <th className="p-3 w-20 text-right">Hapus</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/70">
@@ -409,6 +457,16 @@ export default function BulkEditTab({ products, categories, suppliers, onUpdated
                                                 ))}
                                             </select>
                                         </td>
+                                        <td className="p-3 text-right">
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteTarget({ mode: 'single', row })}
+                                                className="px-2.5 py-1.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 rounded-lg font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                                title="Hapus Barang"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" /> Hapus
+                                            </button>
+                                        </td>
                                     </tr>
                                 );
                             })}
@@ -416,6 +474,57 @@ export default function BulkEditTab({ products, categories, suppliers, onUpdated
                     </table>
                 </div>
             </div>
+
+            {/* Modal Konfirmasi Hapus */}
+            {deleteTarget && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+                    <div className="bg-slate-900 border border-rose-500/40 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+                        <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                                <Trash2 className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-bold text-white">
+                                    {deleteTarget.mode === 'single'
+                                        ? 'Hapus Produk dari Stok?'
+                                        : `Hapus ${deleteTarget.ids.length} Produk Terpilih?`}
+                                </h3>
+                                <p className="text-xs text-slate-400 mt-1">
+                                    {deleteTarget.mode === 'single' ? (
+                                        <>
+                                            Produk <strong className="text-white">{deleteTarget.row.name}</strong> (
+                                            <span className="font-mono">{deleteTarget.row.barcode}</span>) akan dihapus permanen dari inventaris toko.
+                                        </>
+                                    ) : (
+                                        <>
+                                            Sebanyak <strong className="text-white">{deleteTarget.ids.length} produk</strong> yang dicentang akan dihapus permanen dari inventaris toko.
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                disabled={isDeleting}
+                                onClick={() => setDeleteTarget(null)}
+                                className="py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold cursor-pointer"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isDeleting}
+                                onClick={confirmDelete}
+                                className="py-3 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold cursor-pointer"
+                            >
+                                {isDeleting ? 'Menghapus...' : 'Ya, Hapus Permanen'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

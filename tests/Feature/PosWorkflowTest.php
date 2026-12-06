@@ -153,4 +153,24 @@ class PosWorkflowTest extends TestCase
             ->assertJsonPath('found_in', 'api_product_indonesia_local')
             ->assertJsonPath('catalog.barcode', '0711844110052');
     }
+
+    public function test_owner_can_delete_single_and_bulk_products(): void
+    {
+        $products = Product::take(3)->pluck('id')->all();
+        $this->assertCount(3, $products);
+
+        // Hapus tunggal
+        $this->deleteJson("/api/pos/products/{$products[0]}")
+            ->assertStatus(200);
+        $this->assertNull(Product::find($products[0]));
+
+        // Hapus masal
+        $this->postJson('/api/pos/products/bulk-delete', [
+            'product_ids' => [$products[1], $products[2]],
+        ])->assertStatus(200)
+            ->assertJsonPath('deleted_count', 2);
+
+        $this->assertNull(Product::find($products[1]));
+        $this->assertNull(Product::find($products[2]));
+    }
 }

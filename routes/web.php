@@ -40,6 +40,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::middleware('role:owner')->group(function () {
             Route::post('/products/scan-save', [PosApiController::class, 'storeOrRestockProduct']);
             Route::post('/products/bulk-update', [PosApiController::class, 'bulkUpdateProducts']);
+            Route::post('/products/bulk-delete', [PosApiController::class, 'bulkDeleteProducts']);
             Route::delete('/products/{product}', [PosApiController::class, 'deleteProduct']);
             Route::post('/stock-opnames', [PosApiController::class, 'storeStockOpname']);
             Route::post('/suppliers', [PosApiController::class, 'storeSupplier']);
